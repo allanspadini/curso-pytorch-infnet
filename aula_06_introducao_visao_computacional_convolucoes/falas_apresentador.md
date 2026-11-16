@@ -145,5 +145,5 @@
 ---
 
 ### Slide 19: Próximos Passos: Aula 07
-> "Na nossa próxima aula — Aula 07 —, dominaremos o motor de otimização e diagnóstico de treinamento no PyTorch:
-> Veremos como usar o AdamW, configurar LR Schedulers para destravar platôs, monitorar a norma dos gradientes com Gradient Clipping e rastrear tudo ao vivo no TensorBoard — ferramentas essenciais tanto para fechar o Projeto 1 quanto para treinar nossas CNNs profundas em imagens RGB reais na Aula 08. Parabéns pelo foco de hoje e até a próxima aula!"
+> "Na nossa próxima aula — Aula 07 —, sairemos das imagens simples em preto e branco do MNIST para imagens coloridas reais (RGB) com o dataset EuroSAT de imagens de satélite!
+> Veremos como estruturar pipelines com torchvision.transforms, construir CNNs modulares com BatchNorm2d e salvar o melhor modelo com state_dict — preparando o terreno para a otimização avançada e TensorBoard na Aula 08. Parabéns pelo foco de hoje e até a próxima aula!"

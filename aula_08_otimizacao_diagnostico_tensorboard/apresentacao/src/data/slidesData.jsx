@@ -10,12 +10,12 @@ export const slidesData = [
     id: 1,
     type: 'title',
     title: 'Otimização Avançada, Diagnóstico de Gradientes e TensorBoard',
-    subtitle: 'Aula 07 — O Motor de Aprendizado, Monitoramento Visual e Checkpoints em PyTorch',
+    subtitle: 'Aula 08 — O Motor de Aprendizado, Monitoramento Visual e Checkpoints em PyTorch',
     instructor: 'Prof. Allan Spadini',
     course: 'Redes Neurais Profundas | Graduação Faculdade Infnet',
-    notes: `Olá a todos e sejam muito bem-vindos à nossa sétima aula de Redes Neurais Profundas!
+    notes: `Olá a todos e sejam muito bem-vindos à nossa oitava aula de Redes Neurais Profundas!
 
-Hoje consolidaremos o motor de treinamento supervisionado do PyTorch, completando todos os requisitos de entrega do Projeto 1 da disciplina e preparando o terreno para treinar arquiteturas profundas de visão computacional.
+Hoje consolidaremos o motor de treinamento supervisionado do PyTorch, completando todos os requisitos de entrega do Projeto 1 da disciplina e aprofundando as técnicas de otimização que apoiam as CNNs da Aula 07.
 
 Exploraremos o coração do aprendizado de máquina: o otimizador. Entenderemos por que o SGD puro muitas vezes fica preso em ravinas, como o Momentum adiciona física e inércia à descida, e por que o AdamW se tornou o padrão absoluto da indústria ao desacoplar a penalização de norma L2.
 
@@ -310,15 +310,15 @@ Ao final desta aula, vocês têm exatamente todo o ferramental teórico e práti
   {
     id: 17,
     type: 'roadmap',
-    title: 'Próximos Passos: Aula 08',
-    subtitle: 'Convoluções Profundas para Imagens RGB do Mundo Real',
+    title: 'Próximos Passos: Aula 09',
+    subtitle: 'Autoencoders Convolucionais, Espaço Latente & Detecção de Anomalias',
     steps: [
-      { num: '01', title: 'Imagens Coloridas RGB', desc: 'Manipulação de tensores 4D multicanal (N, C, H, W) no PyTorch.' },
-      { num: '02', title: 'torchvision.transforms', desc: 'Pipelines de aumento de dados (Data Augmentation) e normalização.' },
-      { num: '03', title: 'PlantVillage Agritech', desc: 'Classificação de doenças foliares em lavouras do mundo real.' },
-      { num: '04', title: 'Base do Projeto 2 (CNN)', desc: 'Unindo CNNs + AdamW, Schedulers e Checkpoints em imagens reais.' }
+      { num: '01', title: 'Aprendizado Não-Supervisionado', desc: 'Treinando redes sem rótulos através de tarefas de reconstrução.' },
+      { num: '02', title: 'O Gargalo (Bottleneck)', desc: 'Compressão dimensional e projeção do espaço latente com t-SNE e PCA.' },
+      { num: '03', title: 'Convolução Transposta', desc: 'Reconstrução de imagens em alta resolução com nn.ConvTranspose2d.' },
+      { num: '04', title: 'Detecção de Anomalias', desc: 'Gabarito prático e conceitual do Estudo de Caso 2 da disciplina.' }
     ],
-    notes: `Na nossa próxima aula — Aula 08 —, uniremos a visão computacional da Aula 06 com o motor de otimização e diagnóstico de hoje!
-Sairemos das imagens simples em preto e branco do MNIST e trabalharemos com fotos coloridas reais de alta resolução com 3 canais RGB, aumento de dados e diagnóstico de doenças agrícolas no dataset PlantVillage. Parabéns pelo excelente trabalho até aqui e nos vemos na Aula 08!`
+    notes: `Na nossa próxima aula — Aula 09 —, mudaremos de paradigma: o que fazer quando não temos rótulos?
+Veremos os Autoencoders Convolucionais, a matemática da compressão no espaço latente e resolveremos o Estudo de Caso 2 (Detecção de Anomalias sem supervisão). Parabéns pelo excelente trabalho até aqui e nos vemos na Aula 09!`
   }
 ];

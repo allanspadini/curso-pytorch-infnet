@@ -51,7 +51,7 @@ Ao final desta aula, o aluno será capaz de:
 4. **Bloco 4 (70–90 min) — Laboratório Prático: MLP vs CNN no MNIST**:
    - Execução guiada do notebook `aula_06_introducao_visao_computacional_convolucoes.ipynb`.
    - Comparação direta de acurácia, número de parâmetros e tempo de treino entre `MNISTMLP` e `MNISTCNN`.
-   - Perguntas, síntese e conexão com a Aula 07 (Otimização Avançada, Diagnóstico e TensorBoard) e Aula 08 (Imagens RGB e PlantVillage).
+   - Perguntas, síntese e conexão com a Aula 07 (CNNs Profundas em Imagens RGB - EuroSAT) e Aula 08 (Otimização Avançada, Diagnóstico e TensorBoard).
 
 ---
 

@@ -353,14 +353,14 @@ A justificativa de por que escolher uma CNN em vez de uma MLP para dados visuais
     id: 19,
     type: 'roadmap',
     title: 'Próximos Passos: Aula 07',
-    subtitle: 'Otimização Avançada, Diagnóstico de Gradientes e TensorBoard',
+    subtitle: 'CNNs Profundas em Imagens RGB (EuroSAT) e Salvamento de Modelos',
     steps: [
-      { num: '01', title: 'Família de Otimizadores', desc: 'Do SGD com Momentum ao AdamW com Weight Decay desacoplado.' },
-      { num: '02', title: 'LR Schedulers', desc: 'Agendamento dinâmico da taxa de aprendizado em platôs.' },
-      { num: '03', title: 'Gradient Norms & Clipping', desc: 'Diagnóstico numérico de gradientes para treinar MLPs e CNNs profundas.' },
-      { num: '04', title: 'TensorBoard & Checkpoints', desc: 'Monitoramento em tempo real com SummaryWriter e salvamento via state_dict.' }
+      { num: '01', title: 'Imagens Coloridas RGB', desc: 'Tensores 4D multicanal (N, 3, H, W) e decomposição de canais.' },
+      { num: '02', title: 'Data Augmentation', desc: 'Pipelines com torchvision.transforms sem vazamento de dados.' },
+      { num: '03', title: 'Dataset EuroSAT', desc: 'Classificação de 10 tipos de uso do solo em imagens de satélite.' },
+      { num: '04', title: 'Salvamento do Modelo', desc: 'Checkpoints seguros com torch.save e model.state_dict().' }
     ],
-    notes: `Na nossa próxima aula — Aula 07 —, dominaremos o motor de otimização e diagnóstico de treinamento no PyTorch:
-Veremos como usar o AdamW, configurar LR Schedulers para destravar platôs, monitorar a norma dos gradientes com Gradient Clipping e rastrear tudo ao vivo no TensorBoard — ferramentas essenciais tanto para fechar o Projeto 1 quanto para treinar nossas CNNs profundas em imagens RGB reais na Aula 08. Parabéns pelo foco de hoje e até a próxima aula!`
+    notes: `Na nossa próxima aula — Aula 07 —, sairemos das imagens simples em preto e branco do MNIST para imagens coloridas reais (RGB) com o dataset EuroSAT de imagens de satélite!
+Veremos como estruturar pipelines com torchvision.transforms, construir CNNs modulares com BatchNorm2d e salvar o melhor modelo com state_dict — preparando o terreno para a otimização avançada e TensorBoard na Aula 08. Parabéns pelo foco de hoje e até a próxima aula!`
   }
 ];
