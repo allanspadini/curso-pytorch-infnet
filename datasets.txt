@@ -41,11 +41,17 @@ Este arquivo contém uma curadoria de datasets do mundo real (Kaggle e Hugging F
 *   **Link**: [Denoising Dirty Documents no Kaggle](https://www.kaggle.com/competitions/denoising-dirty-documents)
 *   **Aplicação (Aula 6)**: Autoencoders convolucionais para reconstrução e denoising de imagens.
 
+### Estimativa de Idade Facial por Imagens RGB (KYC, Verificação Etária & Varejo Inteligente)
+*   **Caso de Uso**: Regressão contínua em imagens para estimar a idade (em anos) diretamente a partir de rostos já recortados e alinhados.
+*   **Dataset**: UTKFace (`jangedoo/utkface-new` — Kaggle)
+*   **Link Kaggle**: [UTKFace no Kaggle](https://www.kaggle.com/datasets/jangedoo/utkface-new)
+*   **Aplicação (Aula 08)**: Regressão contínua com CNN (`AgeCNN`), pré-processamento padronizado com `torchvision.transforms` (mesma receita da Aula 07), foco protagonista em monitoramento com **TensorBoard** (`SummaryWriter`: `IMAGES`, `GRAPHS`, `SCALARS`, `HISTOGRAMS`, `HPARAMS`), comparação SGD vs. Momentum vs. AdamW, `ReduceLROnPlateau`, diagnóstico de normas de gradientes + *Gradient Clipping*, checkpoint via `state_dict` e Optuna.
+
 ### Classificação de Recibos para Reembolso (Expense Tracking SaaS)
 *   **Caso de Uso**: Identificação e extração automática de dados de fotos de recibos corporativos.
 *   **Dataset**: SROIE v2 (Scanned Receipts OCR - Kaggle)
 *   **Link**: [SROIE Dataset no Kaggle](https://www.kaggle.com/datasets/urbikn/sroie-datasetv2)
-*   **Aplicação (Aula 8 - Prática Integradora)**: Pipeline completo de classificação de imagem de ponta a ponta e preparação para exportação.
+*   **Aplicação (Prática Extra)**: Pipeline completo de classificação de imagem de ponta a ponta e preparação para exportação.
 
 ---
 

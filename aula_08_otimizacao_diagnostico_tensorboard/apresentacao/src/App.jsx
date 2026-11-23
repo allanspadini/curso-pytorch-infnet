@@ -5,10 +5,23 @@ import Footer from './components/Footer';
 import Controls from './components/Controls';
 import NotesDrawer from './components/NotesDrawer';
 import OverviewModal from './components/OverviewModal';
-import { getAssetUrl } from './utils/assetHelper';
 
 export default function App() {
-  const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
+  const getInitialSlideIndex = () => {
+    const params = new URLSearchParams(window.location.search);
+    const slideParam = params.get('slide');
+    if (slideParam) {
+      const parsed = parseInt(slideParam, 10) - 1;
+      if (!isNaN(parsed) && parsed >= 0 && parsed < slidesData.length) {
+        return parsed;
+      }
+    }
+    return 0;
+  };
+
+  const isPrintMode = new URLSearchParams(window.location.search).get('print') === 'true';
+
+  const [currentSlideIndex, setCurrentSlideIndex] = useState(getInitialSlideIndex);
   const [showNotes, setShowNotes] = useState(false);
   const [showOverview, setShowOverview] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -17,6 +30,14 @@ export default function App() {
   const totalSlides = slidesData.length;
   const slide = slidesData[currentSlideIndex];
   const containerRef = useRef(null);
+
+  useEffect(() => {
+    if (!isPrintMode) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('slide', (currentSlideIndex + 1).toString());
+      window.history.replaceState({}, '', url.toString());
+    }
+  }, [currentSlideIndex, isPrintMode]);
 
   useEffect(() => {
     const handleFSChange = () => {
@@ -81,7 +102,7 @@ export default function App() {
           }
           return prev + 1;
         });
-      }, 6000);
+      }, 7000);
     }
     return () => clearInterval(interval);
   }, [isPlaying, totalSlides]);
@@ -102,114 +123,77 @@ export default function App() {
     }
   };
 
-  const renderSlideContent = () => {
-    if (!slide) return null;
+  const renderSlideContentFor = (slideItem) => {
+    if (!slideItem) return null;
 
-    switch (slide.type) {
+    switch (slideItem.type) {
       case 'title':
         return (
           <div className="title-slide-container">
             <div className="title-slide-box">
-              <h1>{slide.title}</h1>
-              <div className="title-subtitle">{slide.subtitle}</div>
+              <h1>{slideItem.title}</h1>
+              <div className="title-subtitle">{slideItem.subtitle}</div>
             </div>
             <div className="title-slide-info">
-              <div>Instrutor: <span className="inst-name">{slide.instructor}</span></div>
-              <div className="course-name">{slide.course}</div>
-            </div>
-          </div>
-        );
-
-      case 'roadmap':
-        return (
-          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center' }}>
-            <div className="grid-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px' }}>
-              {slide.steps?.map((step, idx) => (
-                <div key={idx} className="content-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                  <div>
-                    <span className="card-header-badge">{step.num}</span>
-                    <h3 className="card-title" style={{ fontSize: '1.15rem' }}>{step.title}</h3>
-                  </div>
-                  <p className="card-text" style={{ fontSize: '0.92rem', color: '#64748B' }}>{step.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-
-      case 'image-text':
-        return (
-          <div className="image-text-layout">
-            <div className="slide-image-frame">
-              <img src={getAssetUrl(slide.image)} alt={slide.title} />
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {slide.badge && <span className="badge-tag badge-cyan">{slide.badge}</span>}
-              <ul className="styled-list">
-                {slide.bullets?.map((b, idx) => (
-                  <li key={idx}>{b}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        );
-
-      case 'comparison':
-        return (
-          <div className="grid-2">
-            <div className="content-card" style={{ borderTop: '4px solid #FF7043' }}>
-              <span className="card-header-badge" style={{ background: 'rgba(255,112,67,0.15)', color: '#D84315' }}>
-                {slide.cardLeft.badge}
-              </span>
-              <h3 className="card-title">{slide.cardLeft.title}</h3>
-              <ul className="styled-list">
-                {slide.cardLeft.bullets?.map((b, idx) => (
-                  <li key={idx}>{b}</li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="content-card" style={{ borderTop: '4px solid #7CB342' }}>
-              <span className="card-header-badge" style={{ background: 'rgba(124,179,66,0.15)', color: '#2E7D32' }}>
-                {slide.cardRight.badge}
-              </span>
-              <h3 className="card-title">{slide.cardRight.title}</h3>
-              <ul className="styled-list">
-                {slide.cardRight.bullets?.map((b, idx) => (
-                  <li key={idx}>{b}</li>
-                ))}
-              </ul>
+              <div>Instrutor: <span className="inst-name">{slideItem.instructor}</span></div>
+              <div className="course-name">{slideItem.course}</div>
             </div>
           </div>
         );
 
       case 'custom':
         return (
-          <div style={{ height: '100%', overflowY: 'auto' }}>
-            {slide.component}
+          <div style={{ height: '100%', width: '100%' }}>
+            {slideItem.component}
           </div>
         );
 
       default:
         return (
           <div className="content-card">
-            <h2>{slide.title}</h2>
-            <p>{slide.subtitle}</p>
+            <h2>{slideItem.title}</h2>
+            <p>{slideItem.subtitle}</p>
           </div>
         );
     }
   };
 
+  if (isPrintMode) {
+    return (
+      <div className="print-mode-container">
+        {slidesData.map((slideItem, index) => (
+          <div key={slideItem.id || index} className="print-slide-page">
+            <div className="slide-viewport">
+              <Header
+                title={slideItem.type !== 'title' ? slideItem.title : undefined}
+                subtitle={slideItem.type !== 'title' ? slideItem.subtitle : undefined}
+              />
+
+              <main className="slide-body">
+                {renderSlideContentFor(slideItem)}
+              </main>
+
+              <Footer
+                currentSlide={index + 1}
+                totalSlides={totalSlides}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div ref={containerRef} className={`app-container ${isFullscreen ? 'is-fullscreen' : ''}`}>
       <div className="slide-viewport">
-        <Header 
-          title={slide?.type !== 'title' ? slide?.title : undefined} 
-          subtitle={slide?.type !== 'title' ? slide?.subtitle : undefined} 
+        <Header
+          title={slide?.type !== 'title' ? slide?.title : undefined}
+          subtitle={slide?.type !== 'title' ? slide?.subtitle : undefined}
         />
-        
+
         <main className="slide-body">
-          {renderSlideContent()}
+          {renderSlideContentFor(slide)}
         </main>
 
         <Footer

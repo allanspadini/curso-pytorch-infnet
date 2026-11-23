@@ -35,7 +35,7 @@ O **Projeto 1** exige a implementação do pipeline fundamental de Deep Learning
 
 *   📚 **Notebooks Complementares**:
     *   [`aula_03_pipelines_dados_classificacao_regressao/aula_03_pipelines_dados_classificacao_regressao.ipynb`](aula_03_pipelines_dados_classificacao_regressao/aula_03_pipelines_dados_classificacao_regressao.ipynb): Detalha a prevenção de **Data Leakage** no pré-processamento tabular (`.fit_transform()` no treino e `.transform()` no teste/validação), classificação multiclasse e regressão.
-    *   [`aula_08_otimizacao_diagnostico_tensorboard/aula_08_otimizacao_diagnostico_tensorboard.ipynb`](aula_08_otimizacao_diagnostico_tensorboard/aula_08_otimizacao_diagnostico_tensorboard.ipynb): Demonstração aprofundada de otimizadores (AdamW), rastreamento com **TensorBoard** (`SummaryWriter`) e sintonia fina de hiperparâmetros com Optuna.
+    *   [`aula_08_otimizacao_diagnostico_tensorboard/aula_08_otimizacao_diagnostico_tensorboard.ipynb`](aula_08_otimizacao_diagnostico_tensorboard/aula_08_otimizacao_diagnostico_tensorboard.ipynb): Demonstração aprofundada de **TensorBoard** (`SummaryWriter` com `IMAGES`, `GRAPHS`, `SCALARS`, `HISTOGRAMS` e `HPARAMS`), otimizadores (SGD vs Momentum vs AdamW), `ReduceLROnPlateau`, medição de *Gradient Norms* e `clip_grad_norm_` e sintonia com Optuna aplicados à **regressão visual de idade facial (UTKFace / Kaggle)** — diretamente transferível tanto ao Projeto 1 quanto à Opção CNN de regressão no Projeto 2.
 
 ---
 
@@ -144,7 +144,7 @@ curso-pytorch-infnet-graduacao/
 ├── aula_06_introducao_visao_computacional_convolucoes/
 │   └── aula_06_introducao_visao_computacional_convolucoes.ipynb # Convoluções 1D/2D, Pooling e primeira CNN
 ├── aula_08_otimizacao_diagnostico_tensorboard/
-│   └── aula_08_otimizacao_diagnostico_tensorboard.ipynb # BASE PROJETO 1: AdamW, Schedulers, TensorBoard e Optuna
+│   └── aula_08_otimizacao_diagnostico_tensorboard.ipynb # Regressão em imagens (UTKFace/Kaggle), TensorBoard, AdamW, Schedulers, Clipping e Optuna
 ├── aula_07_cnns_profundas_imagens_reais/
 │   └── aula_07_cnns_profundas_imagens_reais.ipynb # BASE PROJETO 2 (CNN): Imagens RGB (EuroSAT)
 ├── aula_09_autoencoders_espaco_latente_anomalias/

@@ -1,324 +1,225 @@
 import React from 'react';
+import AgeRegressionStudyIllustration from '../components/interactive/AgeRegressionStudyIllustration';
+import CNNRegressionHeadIllustration from '../components/interactive/CNNRegressionHeadIllustration';
+import OptimizerLandscapeIllustration from '../components/interactive/OptimizerLandscapeIllustration';
 import LROptimizerSimulator from '../components/interactive/LROptimizerSimulator';
-import TrainingDiagnosticsWidget from '../components/interactive/TrainingDiagnosticsWidget';
+import SchedulerComparisonIllustration from '../components/interactive/SchedulerComparisonIllustration';
+import GradientNormFormulaIllustration from '../components/interactive/GradientNormFormulaIllustration';
 import GradientFlowSimulator from '../components/interactive/GradientFlowSimulator';
+import GradientClippingIllustration from '../components/interactive/GradientClippingIllustration';
+import TrainingDiagnosticsWidget from '../components/interactive/TrainingDiagnosticsWidget';
+import TensorBoardDeepDiveIllustration from '../components/interactive/TensorBoardDeepDiveIllustration';
+import TensorBoardCheckpointIllustration from '../components/interactive/TensorBoardCheckpointIllustration';
+import OptunaSearchIllustration from '../components/interactive/OptunaSearchIllustration';
 import QuizWidget from '../components/interactive/QuizWidget';
 
 export const slidesData = [
-  // Slide 1: Title
+  // Slide 1: Capa
   {
     id: 1,
     type: 'title',
     title: 'Otimização Avançada, Diagnóstico de Gradientes e TensorBoard',
-    subtitle: 'Aula 08 — O Motor de Aprendizado, Monitoramento Visual e Checkpoints em PyTorch',
+    subtitle: 'Aula 08 — Regressão em Imagens (UTKFace/Kaggle), AdamW, Schedulers e Observabilidade',
     instructor: 'Prof. Allan Spadini',
     course: 'Redes Neurais Profundas | Graduação Faculdade Infnet',
     notes: `Olá a todos e sejam muito bem-vindos à nossa oitava aula de Redes Neurais Profundas!
 
-Hoje consolidaremos o motor de treinamento supervisionado do PyTorch, completando todos os requisitos de entrega do Projeto 1 da disciplina e aprofundando as técnicas de otimização que apoiam as CNNs da Aula 07.
+Na Aula 07, construímos uma CNN para classificar imagens RGB 64 por 64 de satélite do EuroSAT em 10 categorias. Hoje daremos o próximo passo na engenharia de Deep Learning resolvendo um problema prático com um dataset direto do Kaggle e muito simples de preparar: estimar a idade facial (em anos) a partir de fotos de rostos já recortados do dataset UTKFace — uma tarefa de regressão contínua em imagens!
 
-Exploraremos o coração do aprendizado de máquina: o otimizador. Entenderemos por que o SGD puro muitas vezes fica preso em ravinas, como o Momentum adiciona física e inércia à descida, e por que o AdamW se tornou o padrão absoluto da indústria ao desacoplar a penalização de norma L2.
-
-Além disso, aprenderemos a diagnosticar a saúde da rede inspecionando a Norma dos Gradientes, aplicar Gradient Clipping para conter instabilidades numéricas, salvar o melhor modelo com state_dict e monitorar experimentos em tempo real usando o TensorBoard. Vamos em frente!`
+Como o pré-processamento do UTKFace reaproveita exatamente a mesma receita de torchvision.transforms que vocês já dominaram na Aula 07, vamos dedicar o nosso foco principal ao assunto central desta aula: dominar o TensorBoard (SummaryWriter) para auditar experimentos em tempo real, além de comparar AdamW vs. SGD, configurar ReduceLROnPlateau, diagnosticar a norma dos gradientes, aplicar Gradient Clipping, salvar checkpoints com state_dict e buscar hiperparâmetros com Optuna. Vamos começar!`
   },
 
-  // Slide 2: Instructor
+  // Slide 2: Problema Real UTKFace (Kaggle)
   {
     id: 2,
-    type: 'instructor',
-    title: 'Apresentação do Professor',
-    subtitle: 'Conheça quem estará com você nesta jornada',
-    name: 'Allan Spadini',
-    role: 'Professor & Pesquisador em IA',
-    photo: '/allan_spadini.jpg',
-    highlights: [
-      { badge: 'FORMAÇÃO', title: 'Doutor em Geofísica', desc: 'Sólida base matemática em cálculo multivariado e otimização não-linear.' },
-      { badge: 'ESPECIALIZAÇÃO', title: 'Ciência de Dados e IA', desc: 'Especialista em pipelines de Deep Learning e diagnósticos de gradientes.' },
-      { badge: 'ATUAÇÃO', title: 'Pesquisador em Inteligência Artificial', desc: 'Desenvolvimento e monitoramento de arquiteturas neurais em escala.' }
-    ],
-    notes: `Meu nome é Allan Spadini. Na aula de hoje, compartilharei com vocês as práticas essenciais que os engenheiros de IA utilizam no dia a dia para garantir que modelos complexos convirjam com rapidez, sem explosão de gradientes e com total rastreabilidade.`
+    type: 'custom',
+    title: 'Caso Prático (Kaggle): Estimativa de Idade Facial (UTKFace)',
+    subtitle: 'Regressão contínua em imagens RGB já recortadas — pré-processamento simples para focar no treinamento',
+    component: <AgeRegressionStudyIllustration />,
+    notes: `Para focar nossa energia na otimização e principalmente no uso profissional do TensorBoard, escolhemos um dataset do Kaggle muito direto e limpo: o UTKFace.
+
+Ele traz 23.708 fotografias coloridas (200 por 200 pixels) de rostos humanos já centralizados e recortados, com idades variando de 1 a 116 anos (média em torno de 33 anos). Aplicações reais incluem verificação etária em plataformas digitais (KYC), análise demográfica anônima em varejo e controle de acesso.
+
+O melhor de tudo é a simplicidade do preparo dos dados:
+1. Baixamos em uma única linha com kagglehub.dataset_download, sem precisar de chaves de API nem decodificar formatos complexos;
+2. A idade de cada pessoa já vem no próprio nome do arquivo (por exemplo, 32_0_2_...jpg significa 32 anos) — basta um split("_")[0];
+3. Aplicamos exatamente o mesmo torchvision.transforms da Aula 07 (redimensionamento para 64 por 64, espelhamento horizontal e normalização);
+4. Como cada imagem representa uma pessoa diferente, fazemos um train_test_split padrão (70% treino, 15% validação e 15% teste). No notebook, usaremos uma amostra rápida de 6.000 imagens para rodar em poucos minutos mesmo em CPU!`
   },
 
-  // Slide 3: Roadmap
+  // Slide 3: Cabeça de Regressão Visual
   {
     id: 3,
-    type: 'roadmap',
-    title: 'Roteiro & Objetivos da Aula',
-    subtitle: 'Cinco etapas para dominar o ciclo de otimização profissional',
-    steps: [
-      { num: '01', title: 'Família de Otimizadores', desc: 'Do SGD puro ao Momentum, RMSprop, Adam e AdamW.' },
-      { num: '02', title: 'LR Schedulers', desc: 'Decaimento dinâmico da taxa de aprendizado em platôs.' },
-      { num: '03', title: 'Diagnóstico de Gradientes', desc: 'Rastreamento de normas e aplicação de Gradient Clipping.' },
-      { num: '04', title: 'Checkpoints & TensorBoard', desc: 'Salvamento de pesos com state_dict e visualização ao vivo.' },
-      { num: '05', title: 'Optuna & Projeto 1', desc: 'Otimização bayesiana e checklist de entrega da avaliação.' }
-    ],
-    notes: `Nosso roteiro de 90 minutos está estruturado em cinco blocos:
-Primeiro, entenderemos os mecanismos internos dos algoritmos de otimização modernos.
-Segundo, veremos como desacelerar a taxa de aprendizado com Schedulers para refinar os mínimos.
-Terceiro, diagnosticaremos a saúde numérica calculando Gradient Norms e aplicando Clipping.
-Quarto, implementaremos o monitoramento profissional com TensorBoard e salvamento de checkpoints.
-E quinto, realizaremos a busca bayesiana com Optuna e revisaremos a entrega do Projeto 1.`
+    type: 'custom',
+    title: 'Da Classificação (Aula 07) à Regressão Visual (AgeCNN)',
+    subtitle: 'Reaproveitando o pipeline de imagens da Aula 07 e trocando apenas a cabeça de saída',
+    component: <CNNRegressionHeadIllustration />,
+    notes: `Como transformamos uma CNN classificadora como a EuroSATCNN da Aula 07 em uma CNN regressora como a nossa AgeCNN?
+
+Na parte superior do diagrama, relembramos a Aula 07: o backbone entrega um vetor para nn.Linear(256, 10) e a CrossEntropyLoss aplica Softmax para prever uma das 10 classes.
+
+Na faixa do meio, vemos a regressão visual da Aula 08: após os 3 blocos convolucionais, aplicamos AdaptiveAvgPool2d(4, 4) para compactar o mapa espacial, e fechamos com nn.Linear(128, 1) SEM nenhuma função de ativação na última camada! Se colocássemos Sigmoid ou ReLU na saída, limitaríamos ou cortaríamos a escala de idades. Treinamos com nn.MSELoss() e avaliamos em unidades claras: MAE (erro médio em anos), RMSE e R².
+
+E nos cartões inferiores está a nossa grande vantagem didática: o pré-processamento é a mesma receita da Aula 07 com torchvision.transforms, deixando todo o protagonismo para o treinamento, o diagnóstico e o TensorBoard!`
   },
 
-  // Slide 4: Comparison - The Optimizer Landscape
+  // Slide 4: Paisagem de Otimizadores
   {
     id: 4,
-    type: 'comparison',
-    title: 'A Evolução dos Otimizadores',
-    subtitle: 'Comparando a dinâmica dos algoritmos na superfície de perda',
-    cardLeft: {
-      badge: 'MOMENTUM & INÉRCIA',
-      title: 'SGD com Momentum (Polyak / Nesterov)',
-      bullets: [
-        'Adiciona um termo de velocidade: v = β·v + ∇L.',
-        'Acumula velocidade em direções consistentes de declive.',
-        'Cancela oscilações transversais em ravinas estreitas.',
-        'Convergência muito mais rápida do que o SGD clássico.'
-      ]
-    },
-    cardRight: {
-      badge: 'TAXAS ADAPTATIVAS',
-      title: 'Adam & AdamW (Loshchilov & Hutter)',
-      bullets: [
-        'Mantém médias móveis de 1ª ordem (média) e 2ª ordem (variância).',
-        'Cada peso possui sua própria taxa de aprendizado individualizada.',
-        'AdamW desacopla o Weight Decay do passo de gradiente escalonado.',
-        'Otimizador padrão em visão, NLP e redes profundas modernas.'
-      ]
-    },
-    notes: `O SGD puro sofre com superfícies de perda reais, que contêm ravinas onde o gradiente aponta quase perpendicularmente ao vale do mínimo.
-O Momentum introduz o conceito físico de uma bola de boliche descendo a ladeira: ela ganha velocidade na direção consistente e amortece as oscilações laterais.
-O AdamW vai além: estima individualmente a variância de cada gradiente para dar passos menores onde o gradiente varia muito e passos maiores onde o gradiente é suave. O AdamW é a escolha padrão recomendada para a maioria das arquiteturas.`
+    type: 'custom',
+    title: 'A Física dos Otimizadores: SGD, Momentum e AdamW',
+    subtitle: 'Como inércia e taxas adaptativas vencem vales estreitos na superfície de perda',
+    component: <OptimizerLandscapeIllustration />,
+    notes: `Superfícies de perda reais em redes convolucionais formam ravinas estreitas: íngremes nas paredes laterais e suaves ao longo do fundo do vale.
+
+No gráfico à esquerda, observamos três trajetórias saindo do mesmo ponto inicial:
+Em laranja, o SGD puro dá passos proporcionais ao gradiente atual em todas as direções, ficando preso em um zigue-zague entre as paredes da ravina.
+Em azul, o SGD com Momentum acumula uma variável de velocidade v = β·v + ∇L: como uma bola pesada descendo a ladeira, os empurrões laterais opostos se cancelam e a velocidade na direção do mínimo acelera!
+Em verde, o AdamW combina médias móveis do gradiente (1ª ordem) e de sua variância (2ª ordem) para dar a cada peso sua própria taxa efetiva. Além disso, o AdamW corrige o Adam clássico ao desacoplar o Weight Decay diretamente na atualização dos pesos, gerando melhor generalização.`
   },
 
-  // Slide 5: Custom - LROptimizerSimulator
+  // Slide 5: Simulador Interativo LR & Schedulers
   {
     id: 5,
     type: 'custom',
-    title: 'Simulador Interativo: Trajetórias de Otimização',
-    subtitle: 'Observe a trajetória de SGD, Momentum e Adam em uma ravina não-convexa',
+    title: 'Simulador Interativo: Agendadores de Taxa de Aprendizado',
+    subtitle: 'Compare como diferentes políticas de LR afetam a velocidade e o refinamento da perda',
     component: <LROptimizerSimulator />,
-    notes: `Utilizem o simulador na tela.
-Vocês podem clicar em diferentes pontos do relevo e disparar a otimização com SGD, Momentum e Adam.
-Notem como o SGD fica oscilando entre as paredes da ravina avançando muito devagar, enquanto o Adam se orienta suavemente pelo fundo do cânion até o mínimo global.`
+    notes: `Manter a taxa de aprendizado constante do começo ao fim é como tentar estacionar um carro a 100 km/h: você atravessa o mapa rápido no início, mas quando chega perto da vaga, fica passando direto do ponto mínimo.
+
+Neste simulador interativo, experimentem alternar entre LR Constante, StepLR, Cosine + Warmup, OneCycleLR e ReduceLROnPlateau. Observem como a curva vermelha da taxa constante estagna em um erro mais alto, enquanto os agendadores reduzem o passo gradualmente para que o otimizador pouse com precisão no fundo do vale.`
   },
 
-  // Slide 6: Roadmap - LR Schedulers
+  // Slide 6: StepLR vs ReduceLROnPlateau
   {
     id: 6,
-    type: 'roadmap',
-    title: 'Agendadores de Taxa de Aprendizado (LR Schedulers)',
-    subtitle: 'Por que uma taxa de aprendizado estática raramente atinge o melhor mínimo',
-    steps: [
-      { num: '01', title: 'Fase Inicial (Exploração)', desc: 'LR alto (ex: 1e-3) para atravessar platôs e escapar de mínimos rasos.' },
-      { num: '02', title: 'Fase Intermediária (Aproximação)', desc: 'Redução sistemática para se estabilizar na bacia de atração do mínimo.' },
-      { num: '03', title: 'Fase Final (Refinamento Fino)', desc: 'LR minúsculo (ex: 1e-5) para encontrar o ponto exato de menor erro sem oscilar.' }
-    ],
-    notes: `Manter a mesma taxa de aprendizado do início ao fim é como tentar estacionar um carro a 100 km/h: você passará batido pela vaga!
-Os agendadores de taxa (LR Schedulers) reduzem gradativamente a taxa de aprendizado à medida que o treinamento evolui, garantindo que o modelo pouse com precisão cirúrgica no fundo do vale.`
+    type: 'custom',
+    title: 'StepLR vs. ReduceLROnPlateau',
+    subtitle: 'Decaimento programado por época vs. decaimento reativo guiado pela validação',
+    component: <SchedulerComparisonIllustration />,
+    notes: `No PyTorch, dois agendadores são fundamentais no dia a dia de treinamento:
+
+À esquerda, temos o StepLR: ele funciona como um despertador programado. Se definirmos step_size=10 e gamma=0.5, a cada 10 épocas ele reduz a taxa de aprendizado pela metade, independente do que esteja acontecendo na curva de perda.
+
+À direita, temos o ReduceLROnPlateau: ele é reativo e inteligente. A cada época passamos scheduler.step(val_loss). Enquanto o erro de validação estiver caindo, ele mantém a taxa de aprendizado para aproveitar o ritmo. Assim que a perda estagna por um número de épocas definido em patience (por exemplo, patience=2), ele detecta o platô e divide a taxa de aprendizado pela metade, destravando imediatamente uma nova queda do erro.`
   },
 
-  // Slide 7: Comparison - StepLR vs ReduceLROnPlateau
+  // Slide 7: Norma dos Gradientes
   {
     id: 7,
-    type: 'comparison',
-    title: 'StepLR vs. ReduceLROnPlateau',
-    subtitle: 'Decaimento pré-programado por época vs. decaimento adaptativo orientado por feedback',
-    cardLeft: {
-      badge: 'DECAIMENTO POR TEMPO',
-      title: 'torch.optim.lr_scheduler.StepLR',
-      bullets: [
-        'Multiplica o LR por gamma a cada step_size épocas fixas.',
-        'Exemplo: step_size=10, gamma=0.5 corta a taxa pela metade a cada 10 épocas.',
-        'Previsível e simples, mas cego ao comportamento real da perda.'
-      ]
-    },
-    cardRight: {
-      badge: 'DECAIMENTO POR FEEDBACK',
-      title: 'ReduceLROnPlateau',
-      bullets: [
-        'Monitora diretamente a perda de validação: scheduler.step(val_loss).',
-        'Se a val_loss parar de cair por patience épocas, reduz o LR.',
-        'Altamente responsivo: só desacelera quando o modelo realmente precisa.'
-      ]
-    },
-    notes: `Comparando os dois principais agendadores do PyTorch:
-O StepLR é programado por relógio: a cada X épocas, ele reduz a taxa.
-Já o ReduceLROnPlateau é reativo e inteligente: ele observa a perda de validação. Se o modelo parar de evoluir por 3 ou 5 épocas consecutivas, ele detecta o platô e reduz a taxa de aprendizado pela metade, permitindo que a rede destrave!`
+    type: 'custom',
+    title: 'Termômetro da Norma dos Gradientes (||∇L||₂)',
+    subtitle: 'Medindo em um único número a intensidade das atualizações durante a retropropagação',
+    component: <GradientNormFormulaIllustration />,
+    notes: `Como saber se uma rede neural está aprendendo de forma saudável ou prestes a explodir numericamente? Calculando a Norma L2 total dos gradientes logo após o loss.backward().
+
+A fórmula no topo combina as derivadas parciais de todos os tensores treináveis em um único número escalar positivo: o comprimento total do vetor gradiente.
+
+Abaixo, o termômetro mostra três faixas práticas de diagnóstico:
+- Se ||∇L||₂ cair abaixo de 10⁻⁴ (Vanishing Gradients), o sinal morreu antes de alcançar as primeiras camadas convolucionais.
+- Entre 0.1 e 3.0 temos a faixa saudável de aprendizado estável (lembrando que em regressão com valores altos, como idades de 1 a 116 anos, os primeiros passos podem começar maiores e depois cair).
+- Se disparar de forma descontrolada (Exploding Gradients), um único batch ruidoso pode catapultar os pesos e produzir NaN na função de perda!`
   },
 
-  // Slide 8: Formula - Gradient Norm
+  // Slide 8: Simulador Interativo Fluxo de Gradiente
   {
     id: 8,
-    type: 'formula',
-    title: 'A Matemática da Norma dos Gradientes',
-    subtitle: 'O termômetro numérico da saúde de treinamento de uma rede profunda',
-    formula: '\\|\\nabla_{\\theta} L\\|_2 = \\sqrt{\\sum_{p \\in \\theta} \\sum_i \\left(\\frac{\\partial L}{\\partial p_i}\\right)^2}',
-    variables: [
-      { name: '\\theta', desc: 'Conjunto de todos os tensores de parâmetros da rede com requires_grad=True.' },
-      { name: '\\|\\nabla L\\|_2', desc: 'Norma euclidiana total (comprimento do vetor combinado de todos os gradientes).' },
-      { name: 'Norma Saudável', desc: 'Tipicamente oscila de forma suave entre 0.1 e 3.0 durante o treinamento.' },
-      { name: 'Norma Problemática', desc: '< 1e-4 indica Vanishing Gradients; > 10.0 indica risco iminente de explosão.' }
-    ],
-    notes: `A Norma do Gradiente é a ferramenta de diagnóstico mais poderosa que você pode implementar no seu training loop.
-Ela condensa os milhões de derivadas parciais da rede em um único número escalar positivo: o comprimento total do passo de gradiente.
-Se a norma cair abaixo de 10⁻⁴, a rede parou de aprender. Se ela disparar acima de 10 ou 15, uma atualização gigante pode catapultar os pesos para longe do mínimo e gerar NaNs!`
+    type: 'custom',
+    title: 'Simulador Interativo: Fluxo de Gradientes por Camada',
+    subtitle: 'Inspecione como inicialização e normalização preservam o sinal da saída até a Conv1',
+    component: <GradientFlowSimulator />,
+    notes: `Neste simulador interativo, olhamos por dentro da rede camada por camada, da cabeça de regressão (L8) até a entrada RGB (L1), seguindo a direção do Backpropagation.
+
+Cliquem nos botões superiores para comparar:
+Com pesos zerados, todas as derivadas colapsam. Com derivadas menores que 1 (Vanishing), a multiplicação em cadeia apaga o sinal antes de chegar às camadas iniciais. Com derivadas maiores que 1 (Exploding), o valor cresce exponencialmente. Já com inicialização Kaiming (He) ajustada à ReLU e BatchNorm2d, a magnitude permanece equilibrada em todas as camadas.`
   },
 
-  // Slide 9: Custom - GradientFlowSimulator
+  // Slide 9: Gradient Clipping
   {
     id: 9,
     type: 'custom',
-    title: 'Simulador Interativo: Fluxo de Gradiente por Camada',
-    subtitle: 'Inspecione a magnitude do gradiente da saída até as primeiras camadas de entrada',
-    component: <GradientFlowSimulator />,
-    notes: `Neste simulador, podemos inspecionar o fluxo de gradiente em cada camada da rede.
-Observem como em redes mal configuradas o gradiente vai enfraquecendo exponencialmente conforme caminha de volta para a entrada. Quando o gradiente chega na camada 1, ele é insignificante! Com boas escolhas de arquitetura e normalização, o fluxo se mantém equilibrado.`
+    title: 'Gradient Clipping: Contendo Explosões sem Mudar a Direção',
+    subtitle: 'Reescalamento radial do vetor gradiente com torch.nn.utils.clip_grad_norm_',
+    component: <GradientClippingIllustration />,
+    notes: `Quando uma taxa de aprendizado agressiva ou um lote atípico provoca um pico na norma do gradiente — exatamente como veremos no Experimento 2 do notebook —, usamos uma ferramenta cirúrgica: o Gradient Clipping por norma global.
+
+Observem a geometria no gráfico à esquerda: em vez de cortar cada derivada individualmente (o que distorceria a direção do passo, como mostra a linha cinza), o PyTorch calcula a norma total ||g||₂. Se ela passar do raio seguro max_norm, todo o vetor é multiplicado pelo fator max_norm / ||g||₂.
+
+Resultado: o vetor encolhe exatamente até a borda do círculo verde preservando 100% do ângulo original de descida! E atenção à ordem obrigatória à direita: sempre depois de loss.backward() e antes de optimizer.step().`
   },
 
-  // Slide 10: Comparison - Vanishing vs Exploding
+  // Slide 10: Painel Interativo de Diagnóstico
   {
     id: 10,
-    type: 'comparison',
-    title: 'Vanishing vs. Exploding Gradients',
-    subtitle: 'Os dois extremos patológicos da diferenciação automática em redes profundas',
-    cardLeft: {
-      badge: 'GRADIENTE DESVANECENTE',
-      title: 'Vanishing Gradients (Norma → 0)',
-      bullets: [
-        'Causa: Funções saturantes (Sigmoid/Tanh) e pesos com variância decrescente.',
-        'Sintoma: Loss estagnada desde as primeiras épocas; camadas iniciais não mudam.',
-        'Remédio: Ativações não-saturantes (ReLU/GELU), inicialização He e BatchNorm.'
-      ]
-    },
-    cardRight: {
-      badge: 'GRADIENTE EXPLOSIVO',
-      title: 'Exploding Gradients (Norma > 10)',
-      bullets: [
-        'Causa: Pesos grandes e multiplicações sucessivas em cadeias profundas/temporais.',
-        'Sintoma: Spikes gigantes de loss, pesos infinitos e perda transformando-se em NaN.',
-        'Remédio: Gradient Clipping e redução imediata da taxa de aprendizado.'
-      ]
-    },
-    notes: `Temos aqui o dilema clássico da retropropagação:
-Se as derivadas forem menores que 1, a multiplicação em cascata leva a zero (desvanecimento).
-Se as derivadas forem maiores que 1, a multiplicação em cascata leva a infinito (explosão).
-Para mitigar explosões repentinas durante o treinamento, o PyTorch oferece uma ferramenta cirúrgica chamada Gradient Clipping.`
+    type: 'custom',
+    title: 'Painel Interativo de Diagnóstico de Treinamento',
+    subtitle: 'Experimente o impacto conjunto de BatchNorm2d, Dropout e Gradient Clipping',
+    component: <TrainingDiagnosticsWidget />,
+    notes: `Este painel simula o conjunto de diagnósticos que vocês acompanharão no notebook da Aula 08 e nos relatórios dos Projetos 1 e 2.
+
+Testem desligar a normalização para observar o surgimento de picos na norma dos gradientes e na perda de validação. Em seguida, desliguem o Dropout para enxergar o afastamento progressivo entre a curva azul de treino e a curva laranja tracejada de validação (Overfitting). Por fim, ativem BatchNorm2d, Dropout e Clip Norm para restaurar um treinamento suave e com ótima generalização.`
   },
 
-  // Slide 11: Formula - Gradient Clipping
+  // Slide 11: Protagonista TensorBoard — Anatomia do SummaryWriter
   {
     id: 11,
-    type: 'formula',
-    title: 'A Matemática do Gradient Clipping',
-    subtitle: 'Preservando a direção correta da descida enquanto limita a magnitude do passo',
-    formula: 'g \\leftarrow g \\cdot \\frac{\\text{max\\_norm}}{\\max(\\|g\\|_2, \\; \\text{max\\_norm})}',
-    variables: [
-      { name: 'g', desc: 'Vetor de gradientes calculado pelo backpropagation (loss.backward()).' },
-      { name: '\\|g\\|_2', desc: 'Norma euclidiana calculada sobre todos os parâmetros.' },
-      { name: 'max_norm', desc: 'Teto máximo permitido (tipicamente configurado entre 1.0 e 5.0).' },
-      { name: 'torch.nn.utils', desc: 'clip_grad_norm_(model.parameters(), max_norm=1.0) aplicado antes de optimizer.step().' }
-    ],
-    notes: `Prestem atenção no elegance do Gradient Clipping por norma:
-Ele não simplesmente corta os valores maiores individualmente. Ele calcula a norma total do vetor e, se ela ultrapassar o teto max_norm, divide todo o vetor por um fator proporcional.
-Isso significa que a DIREÇÃO do gradiente é preservada com 100% de exatidão! Apenas a velocidade do passo é contida para evitar desastres numéricos.`
+    type: 'custom',
+    title: 'TensorBoard na Prática: Anatomia do SummaryWriter',
+    subtitle: 'Como organizar subpastas em runs/ e explorar as 5 abas principais de auditoria',
+    component: <TensorBoardDeepDiveIllustration />,
+    notes: `Chegamos ao grande protagonista da Aula 08: o TensorBoard! Nenhum engenheiro de Deep Learning treina redes sérias olhando apenas números soltos no terminal.
+
+À esquerda do diagrama, vemos a regra de ouro de organização: criamos uma pasta raiz (runs/aula08_utkface/) e cada experimento escreve em sua própria subpasta usando SummaryWriter(log_dir=...). Assim, podemos abrir todos juntos e sobrepor curvas no mesmo gráfico!
+
+À direita, conhecemos os cinco painéis que vamos popular passo a passo no notebook:
+1. IMAGES: enviamos um mosaico de rostos reais com make_grid e add_image para confirmar que a desnormalização está correta, além de figuras de dispersão via add_figure;
+2. GRAPHS: enviamos a topologia da AgeCNN com add_graph para inspecionar cada bloco convolucional e linear;
+3. SCALARS: comparamos Loss, MAE em anos, R², Learning Rate e GradNorm época a época entre SGD, Momentum e AdamW;
+4. HISTOGRAMS: observamos se os pesos e gradientes de conv1 evoluem sem colapsar;
+5. HPARAMS: cruzamos automaticamente combinações de hiperparâmetros com a métrica final de validação.`
   },
 
-  // Slide 12: Custom - TrainingDiagnosticsWidget
+  // Slide 12: Comparação de Runs no TensorBoard + Checkpoint via state_dict
   {
     id: 12,
     type: 'custom',
-    title: 'Painel Interativo de Diagnóstico de Treinamento',
-    subtitle: 'Monitore em tempo real as curvas de Loss, Gradient Norms e Taxa de Aprendizado',
-    component: <TrainingDiagnosticsWidget />,
-    notes: `Este widget interativo simula exatamente a tela de monitoramento que vocês acompanharão em seus notebooks.
-Observem a correlação direta: quando o modelo atinge um platô, o scheduler entra em ação reduzindo a taxa de aprendizado, a norma do gradiente cai para valores finos e a loss de validação dá um novo salto positivo de convergência!`
+    title: 'Comparação de Runs no TensorBoard & Checkpoint via state_dict',
+    subtitle: 'Unindo observabilidade entre experimentos e persistência segura do melhor modelo',
+    component: <TensorBoardCheckpointIllustration />,
+    notes: `Agora conectamos o monitoramento do TensorBoard ao salvamento seguro do modelo em produção.
+
+À esquerda, observamos como o painel do TensorBoard exibe múltiplas runs lado a lado: enquanto uma configuração instável oscila ou estagna (tracejado laranja), a curva verde da AgeCNN com AdamW e ReduceLROnPlateau cai suavemente, acompanhada pelos gráficos de GradNorm, histogramas e dispersão Real vs. Predito.
+
+À direita, conectamos a validação ao salvamento do melhor modelo: somente quando val_loss bate o recorde mínimo gravamos model.state_dict() em age_cnn_best.pt. No teste cego, instanciamos uma AgeCNN limpa, carregamos com torch.load(..., weights_only=True) e colocamos em model.eval() antes de avaliar nos rostos de teste.`
   },
 
-  // Slide 13: Comparison - Checkpoints with state_dict
+  // Slide 13: Optuna
   {
     id: 13,
-    type: 'comparison',
-    title: 'Checkpoints Seguros com state_dict',
-    subtitle: 'A prática profissional de salvamento e recuperação do melhor modelo',
-    cardLeft: {
-      badge: 'MÁ PRÁTICA: SALVAR OBJETO',
-      title: 'torch.save(model, path)',
-      bullets: [
-        'Serializa a classe Python inteira via Pickle.',
-        'Quebra se a estrutura do código ou caminhos de pastas mudarem.',
-        'Problemas graves de compatibilidade entre versões de PyTorch e SO.'
-      ]
-    },
-    cardRight: {
-      badge: 'BOA PRÁTICA: SALVAR STATE_DICT',
-      title: 'torch.save(model.state_dict(), path)',
-      bullets: [
-        'Salva apenas o dicionário de tensores de pesos e viés calibrados.',
-        'Totalmente desacoplado do código-fonte e portável.',
-        'Permite carregar pesos com model.load_state_dict(torch.load(path)).'
-      ]
-    },
-    notes: `Nunca salvem a instância inteira da classe da sua rede neural com torch.save(model). Salvem sempre apenas o model.state_dict().
-O state_dict é um dicionário limpo que mapeia o nome de cada camada aos seus tensores de pesos calibrados. Isso garante máxima portabilidade, segurança e compatibilidade entre diferentes ambientes e sistemas operacionais.`
+    type: 'custom',
+    title: 'Busca Bayesiana de Hiperparâmetros com Optuna',
+    subtitle: 'Explorando espaços contínuos com TPE, podando com MedianPruner e registrando no TensorBoard',
+    component: <OptunaSearchIllustration />,
+    notes: `Mesmo dominando AdamW, Schedulers, Clipping e TensorBoard, como escolher a melhor combinação entre taxa de aprendizado, weight decay, dropout, largura de canais e limite de clipping?
+
+Testar todas as combinações em grade (Grid Search) desperdiça GPU em regiões ruins. O Optuna resolve isso em duas frentes mostradas no diagrama:
+Primeiro, o amostrador Bayesiano TPE aprende com os trials anteriores e concentra os novos testes perto das combinações que deram menor MAE de validação em anos.
+Segundo, o MedianPruner acompanha o MAE época a época e interrompe antecipadamente qualquer trial claramente inferior à mediana, investindo computação apenas nos modelos promissores. Ao final, ainda registramos o melhor conjunto encontrado direto na aba HPARAMS do TensorBoard!`
   },
 
-  // Slide 14: Roadmap - TensorBoard Integration
+  // Slide 14: Quiz de Fixação
   {
     id: 14,
-    type: 'roadmap',
-    title: 'Rastreamento com TensorBoard',
-    subtitle: 'Auditoria visual de experimentos em tempo real com SummaryWriter',
-    steps: [
-      { num: '01', title: 'Inicialização', desc: 'writer = SummaryWriter(log_dir="runs/experimento_1")' },
-      { num: '02', title: 'Registro Escalar', desc: 'writer.add_scalar("Loss/Train", train_loss, epoch)' },
-      { num: '03', title: 'Histograma de Pesos', desc: 'writer.add_histogram("Pesos/Camada1", model.fc1.weight, epoch)' },
-      { num: '04', title: 'Painel Web', desc: 'tensorboard --logdir=runs acessível diretamente no navegador.' }
-    ],
-    notes: `O TensorBoard é a central de comando do engenheiro de Deep Learning.
-Com poucas linhas de código usando o SummaryWriter, vocês podem registrar curvas de loss de treino e validação, acompanhar decaimentos de taxa de aprendizado e inspecionar a distribuição de ativações através de histogramas dinâmicos.`
-  },
-
-  // Slide 15: Custom - Quiz
-  {
-    id: 15,
     type: 'custom',
-    title: 'Quiz de Fixação: Otimização & Diagnóstico',
-    subtitle: 'Teste seus conhecimentos sobre AdamW, Gradient Clipping e Checkpoints',
+    title: 'Quiz de Fixação: Regressão Visual, Otimização & TensorBoard',
+    subtitle: 'Consolide os conceitos-chave antes de executar o notebook passo a passo',
     component: <QuizWidget />,
-    notes: `Vamos testar a fixação dos conceitos de hoje!
-Respondam às perguntas interativas sobre a vantagem do AdamW, o papel do Gradient Clipping e a forma correta de salvar checkpoints em PyTorch.`
-  },
+    notes: `Para fechar nossa aula, respondam juntos a estas quatro perguntas práticas:
+1. Como adaptar a saída da CNN para regressão no UTKFace e organizar múltiplos experimentos comparáveis no TensorBoard (subpastas dentro de runs/);
+2. A diferença matemática entre Adam e AdamW;
+3. A preservação de direção no clip_grad_norm_;
+4. A combinação correta entre ReduceLROnPlateau e salvamento seguro via state_dict.
 
-  // Slide 16: Roadmap - Checklist Projeto 1
-  {
-    id: 16,
-    type: 'roadmap',
-    title: 'Checklist Definitivo: Entrega do Projeto 1',
-    subtitle: 'Tudo o que você precisa para obter pontuação máxima na rubrica de avaliação',
-    steps: [
-      { num: '01', title: 'Arquitetura nn.Module', desc: 'MLP modular com forward explícito para classificação e regressão.' },
-      { num: '02', title: 'Inicialização & Norms', desc: 'Comparação empírica de Kaiming/Xavier vs padrão e BatchNorm vs LayerNorm.' },
-      { num: '03', title: 'Diagnóstico de Gradientes', desc: 'Gráfico de evolução da norma ||∇L|| e aplicação justificada de clipping.' },
-      { num: '04', title: 'TensorBoard & Checkpoint', desc: 'Logs de treinamento em tempo real e salvamento do melhor modelo via state_dict.' }
-    ],
-    notes: `Atenção especial a este slide: este é o checklist completo do Projeto 1 da disciplina.
-Ao final desta aula, vocês têm exatamente todo o ferramental teórico e prático para concluir o Projeto 1 com nota máxima: a arquitetura modular, a prevenção de vazamento de dados, as comparações de estabilização, o diagnóstico de gradientes e o monitoramento via TensorBoard.`
-  },
-
-  // Slide 17: Next Steps
-  {
-    id: 17,
-    type: 'roadmap',
-    title: 'Próximos Passos: Aula 09',
-    subtitle: 'Autoencoders Convolucionais, Espaço Latente & Detecção de Anomalias',
-    steps: [
-      { num: '01', title: 'Aprendizado Não-Supervisionado', desc: 'Treinando redes sem rótulos através de tarefas de reconstrução.' },
-      { num: '02', title: 'O Gargalo (Bottleneck)', desc: 'Compressão dimensional e projeção do espaço latente com t-SNE e PCA.' },
-      { num: '03', title: 'Convolução Transposta', desc: 'Reconstrução de imagens em alta resolução com nn.ConvTranspose2d.' },
-      { num: '04', title: 'Detecção de Anomalias', desc: 'Gabarito prático e conceitual do Estudo de Caso 2 da disciplina.' }
-    ],
-    notes: `Na nossa próxima aula — Aula 09 —, mudaremos de paradigma: o que fazer quando não temos rótulos?
-Veremos os Autoencoders Convolucionais, a matemática da compressão no espaço latente e resolveremos o Estudo de Caso 2 (Detecção de Anomalias sem supervisão). Parabéns pelo excelente trabalho até aqui e nos vemos na Aula 09!`
+Agora vamos ao notebook para acompanhar cada célula curta, clara e didática rodando passo a passo e abrir o TensorBoard ao vivo!`
   }
 ];
