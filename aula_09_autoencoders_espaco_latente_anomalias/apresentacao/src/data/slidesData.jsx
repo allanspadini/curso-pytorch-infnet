@@ -1,357 +1,238 @@
 import React from 'react';
+import SupervisedVsAutoencoderIllustration from '../components/interactive/SupervisedVsAutoencoderIllustration';
 import { AutoencoderTripartiteFunnel } from '../components/interactive/AutoencoderTripartiteFunnel';
+import BottleneckPitfallIllustration from '../components/interactive/BottleneckPitfallIllustration';
 import LatentBottleneckSimulator from '../components/interactive/LatentBottleneckSimulator';
+import DenseVsConvAutoencoderIllustration from '../components/interactive/DenseVsConvAutoencoderIllustration';
+import ConvTransposeFormulaIllustration from '../components/interactive/ConvTransposeFormulaIllustration';
+import LatentProjectionPipelineIllustration from '../components/interactive/LatentProjectionPipelineIllustration';
 import LatentSpaceVisualizer from '../components/interactive/LatentSpaceVisualizer';
+import NormalManifoldIllustration from '../components/interactive/NormalManifoldIllustration';
+import ReconstructionErrorFormulaIllustration from '../components/interactive/ReconstructionErrorFormulaIllustration';
 import AnomalyThresholdSimulator from '../components/interactive/AnomalyThresholdSimulator';
+import ThresholdCalibrationIllustration from '../components/interactive/ThresholdCalibrationIllustration';
 import AutoencoderQuizWidget from '../components/interactive/AutoencoderQuizWidget';
 
 export const slidesData = [
-  // Slide 1: Title
+  // Slide 1: Capa
   {
     id: 1,
     type: 'title',
-    title: 'Autoencoders Convolucionais & Detecção de Anomalias',
-    subtitle: 'Aula 08 — Compressão Latente, Reconstrução Espacial e Gabarito do Estudo de Caso 2',
+    title: 'Autoencoders Convolucionais, Espaço Latente & Detecção de Anomalias',
+    subtitle: 'Aula 09 — Compressão Auto-Supervisionada, ConvTranspose2d e Gabarito do Estudo de Caso 2',
     instructor: 'Prof. Allan Spadini',
     course: 'Redes Neurais Profundas | Graduação Faculdade Infnet',
-    notes: `Olá a todos e sejam muito bem-vindos à nossa oitava aula de Redes Neurais Profundas!
+    notes: `Olá a todos e sejam muito bem-vindos à nossa nona aula de Redes Neurais Profundas!
 
-Nas aulas anteriores, treinamos modelos supervisionados, onde tínhamos rótulos explícitos para cada exemplo. Mas o que fazer quando temos milhões de dados e quase nenhum rótulo? Ou quando queremos detectar defeitos em peças industriais, fraudes financeiras ou anomalias médicas onde os casos anômalos são raríssimos?
+Até a Aula 08, treinamos modelos supervisionados em que cada imagem já vinha acompanhada de um rótulo explícito — seja a classe do terreno no EuroSAT ou a idade exata no UTKFace. Mas o que fazemos na vida real quando temos milhares de imagens médicas ou industriais sem rótulo nenhum, ou quando os defeitos e parasitas são raros demais para treinar um classificador equilibrado?
 
-Hoje exploraremos o aprendizado auto-supervisionado com Autoencoders. Entenderemos a arquitetura tripartida formada por Encoder, Bottleneck e Decoder, descobriremos por que a restrição de capacidade do gargalo é essencial para evitar funções identidade banais, projetaremos representações com t-SNE e PCA, e construiremos um sistema completo de detecção de anomalias por erro de reconstrução.
-
-Esta aula fornece todo o embasamento teórico e prático para resolver o Estudo de Caso 2 da disciplina. Vamos começar!`
+Hoje vamos dominar o aprendizado auto-supervisionado com Autoencoders Convolucionais. Vamos construir a arquitetura em ampulheta (Encoder, Bottleneck e Decoder), entender como a camada nn.ConvTranspose2d reconstrói imagens, auditar o espaço latente com PCA e t-SNE, e usar o erro de reconstrução MSE como detector de anomalias — cobrindo 100% do gabarito conceitual e prático do Estudo de Caso 2 da disciplina. Vamos direto ao primeiro conceito!`
   },
 
-  // Slide 2: Instructor
+  // Slide 2: Supervisionado vs Auto-Supervisionado
   {
     id: 2,
-    type: 'instructor',
-    title: 'Apresentação do Professor',
-    subtitle: 'Conheça quem estará com você nesta jornada',
-    name: 'Allan Spadini',
-    role: 'Professor & Pesquisador em IA',
-    photo: '/allan_spadini.jpg',
-    highlights: [
-      { badge: 'FORMAÇÃO', title: 'Doutor em Geofísica', desc: 'Inversão não-linear, redução de dimensionalidade e reconstrução de sinais.' },
-      { badge: 'ESPECIALIZAÇÃO', title: 'Deep Learning Não-Supervisionado', desc: 'Autoencoders, VAEs, aprendizado de representações e detecção de anomalias.' },
-      { badge: 'ATUAÇÃO', title: 'Pesquisador em Inteligência Artificial', desc: 'Arquiteturas generativas e auditoria de modelos industriais.' }
-    ],
-    notes: `Meu nome é Allan Spadini. Trabalhar com dados sem rótulos é uma das áreas mais valiosas da IA moderna. Hoje veremos como extrair representações semânticas ricas sem supervisão humana.`
+    type: 'custom',
+    title: 'Supervisionado (X → y) vs. Auto-Supervisionado (X → X̂)',
+    subtitle: 'Usando a própria imagem de entrada como alvo gratuito de otimização',
+    component: <SupervisedVsAutoencoderIllustration />,
+    notes: `Observem os dois fluxos lado a lado na tela.
+
+À esquerda, temos o paradigma supervisionado clássico das Aulas 01 a 08: a imagem X entra na rede, gera uma predição y_hat e depende obrigatoriamente de um rótulo humano externo y para calcular a perda. Na medicina ou na indústria, rotular dezenas de milhares de lâminas de sangue exige médicos especialistas, custa caro e ainda deixa o modelo cego a defeitos inéditos que não estavam nas classes de treino.
+
+À direita, vemos a virada de chave do Autoencoder: eliminamos o rótulo externo definindo o alvo igual à própria entrada (y = X)! A imagem atravessa um funil que comprime e depois reconstrói uma imagem X_hat do mesmo tamanho. A função de perda MSE compara pixel a pixel a saída X_hat com a entrada original X. Não precisamos de nenhuma anotação manual para treinar!`
   },
 
-  // Slide 3: Roadmap
+  // Slide 3: Estrutura Tripartida
   {
     id: 3,
-    type: 'roadmap',
-    title: 'Roteiro & Objetivos da Aula',
-    subtitle: 'Cinco blocos estratégicos para dominar Autoencoders',
-    steps: [
-      { num: '01', title: 'Auto-Supervisão', desc: 'O alvo é a própria entrada: reconstruir x a partir de x.' },
-      { num: '02', title: 'O Gargalo (Bottleneck)', desc: 'Compressão dimensional Dim(Z) << Dim(X) e razão de compressão.' },
-      { num: '03', title: 'Convolução Transposta', desc: 'Reconstrução de mapas espaciais com nn.ConvTranspose2d.' },
-      { num: '04', title: 'Espaço Latente', desc: 'Inspeção de agrupamentos semânticos com PCA e t-SNE.' },
-      { num: '05', title: 'Anomalias & Caso 2', desc: 'Detecção por erro de reconstrução e calibração de thresholds.' }
-    ],
-    notes: `Nosso roteiro de 90 minutos cobrirá:
-Primeiro, o conceito de tarefa auto-supervisionada onde o alvo é a própria entrada.
-Segundo, a função crítica do gargalo de informação.
-Terceiro, como descompactar imagens com Convoluções Transpostas.
-Quarto, como inspecionar o espaço latente com t-SNE.
-E quinto, como transformar erro de reconstrução em um detector de anomalias, resolvendo os problemas do Estudo de Caso 2.`
+    type: 'custom',
+    title: 'Arquitetura Tripartida: Encoder, Bottleneck (Z) e Decoder',
+    subtitle: 'A geometria de ampulheta que obriga a rede a extrair apenas o essencial',
+    component: <AutoencoderTripartiteFunnel />,
+    notes: `Por que um Autoencoder não aprende simplesmente a copiar cada pixel da entrada para a saída como um comando Ctrl+C / Ctrl+V? Por causa do formato de ampulheta que vocês veem neste diagrama!
+
+A arquitetura é dividida em três blocos inseparáveis:
+1. O Encoder (em azul) recebe uma imagem 1 por 64 por 64 — isto é, 4.096 pixels — e reduz gradualmente a resolução espacial com camadas Conv2d e MaxPool2d.
+2. No centro mora o coração do modelo: o Bottleneck ou Espaço Latente Z (em roxo). Aqui esmagamos os 4.096 valores originais em um vetor minúsculo de apenas 32 números — uma taxa de compressão de 128 para 1!
+3. O Decoder (em verde) recebe exclusivamente esses 32 números e precisa reconstruir os 4.096 pixels originais usando camadas de expansão espacial e ativação Sigmoid no final para manter os pixels entre 0 e 1.
+
+Como Dim(Z) é muito menor que Dim(X), a rede é forçada a jogar o ruído fora e guardar em Z apenas um resumo semântico enxuto da anatomia da imagem.`
   },
 
-  // Slide 4: Comparison - Supervised vs Self-Supervised
+  // Slide 4: Falso Bottleneck (Estudo de Caso 2)
   {
     id: 4,
-    type: 'comparison',
-    title: 'Supervisionado vs. Auto-Supervisionado',
-    subtitle: 'Mudando a natureza do objetivo de otimização',
-    cardLeft: {
-      badge: 'APRENDIZADO SUPERVISIONADO',
-      title: 'Mapeamento Entrada → Rótulo (X → y)',
-      bullets: [
-        'Exige anotação humana cara e lenta para cada imagem.',
-        'A rede aprende apenas a separar as classes fornecidas.',
-        'Se uma classe nova ou defeito inédito surgir, o modelo falha.'
-      ]
-    },
-    cardRight: {
-      badge: 'AUTOENCODER (AUTO-SUPERVISIONADO)',
-      title: 'Mapeamento Entrada → Reconstrução (X → X̂)',
-      bullets: [
-        'O alvo é a própria entrada: perda L = ||x - x̂||².',
-        'Não requer nenhuma anotação manual.',
-        'A rede é forçada a aprender a estrutura e anatomia dos dados normais.'
-      ]
-    },
-    notes: `A grande sacada dos Autoencoders é eliminar a dependência de anotação manual.
-Ao definir o objetivo de perda como o erro de reconstrução entre a entrada original x e a saída x̂, criamos uma tarefa auto-supervisionada gratuita que força a rede a aprender os padrões essenciais da distribuição.`
+    type: 'custom',
+    title: 'O Falso Bottleneck: Expansão vs. Compressão (Estudo de Caso 2)',
+    subtitle: 'Diagnosticando a falha arquitetural das Questões 1, 2 e 3 do CellAutoencoder',
+    component: <BottleneckPitfallIllustration />,
+    notes: `Prestem muita atenção neste slide, porque ele resolve diretamente as Questões 1, 2 e 3 do Estudo de Caso 2!
+
+No painel esquerdo, vamos fazer a conta exata do modelo CellAutoencoder criado pelo engenheiro do caso:
+- A imagem de entrada em escala de cinza tem 1 canal de 64 por 64 pixels: 1 × 64 × 64 = 4.096 valores.
+- O Encoder dele aplicou duas convoluções com MaxPool2d(2), entregando no final um tensor de 32 canais de 16 por 16: 32 × 16 × 16 = 8.192 valores!
+
+Perceberam o absurdo matemático? Em vez de comprimir, o suposto 'bottleneck' tem o DOBRO do tamanho da entrada (8.192 contra 4.096, razão de 2x de expansão)! Sem restrição de capacidade, a rede aprende uma função quase identidade: ela passa os pixels locais adiante e consegue reconstruir bem tanto células saudáveis (erro 0.0261) quanto células parasitadas (erro 0.0308). Por isso as duas médias ficaram coladas e o Recall desabou para 37%!
+
+No painel direito está a nossa arquitetura corrigida: adicionamos mais estágios convolucionais até 4 por 4 e um gargalo denso nn.Linear fechando Z entre 32 e 64 dimensões (compressão real de 64x a 128x). Agora o modelo só tem espaço para memorizar a geometria de células saudáveis e falha fortemente diante do parasita!`
   },
 
-  // Slide 5: Custom - AutoencoderTripartiteFunnel
+  // Slide 5: Simulador Interativo Bottleneck
   {
     id: 5,
     type: 'custom',
-    title: 'A Estrutura Tripartida do Autoencoder',
-    subtitle: 'Encoder (Compressão) → Bottleneck (Espaço Latente Z) → Decoder (Reconstrução)',
-    component: <AutoencoderTripartiteFunnel />,
-    notes: `Vejam na tela o famoso formato de ampulheta (ou funil duplo):
-O Encoder pega uma imagem grande e vai comprimindo progressivamente suas dimensões.
-No centro está o Bottleneck (espaço latente Z): um vetor compacto de baixa dimensão.
-Em seguida, o Decoder pega esse vetor comprimido e tenta reconstruir a imagem original em alta resolução.`
+    title: 'Simulador Interativo: Dimensão Latente (Z) e Fidelidade',
+    subtitle: 'Explore na prática o equilíbrio entre sub-representação, gargalo ideal e cópia cega',
+    component: <LatentBottleneckSimulator />,
+    notes: `Vamos experimentar esse fenômeno ao vivo no simulador!
+
+Testem os três regimes principais usando os botões rápidos ou arrastando o controle deslizante:
+1. Quando colocamos Z = 4 (compressão extrema de 1024:1), falta capacidade até para descrever uma célula saudável: a reconstrução sai borrada e o erro MSE sobe para todo mundo, atrapalhando a separação.
+2. Quando subimos para Z = 32 ou Z = 64 (gargalo ideal), vejam o que acontece na amostra da célula com parasita: a célula saudável de fundo é reconstruída com nitidez, mas a mancha roxa/vermelha do parasita desaparece na saída X_hat! Essa diferença entre entrada e saída faz o MSE da anomalia disparar.
+3. Já quando levamos Z para 1024 (falso gargalo), a rede tem folga de sobra e copia inclusive o parasita ou a trinca da peça, destruindo o poder de detecção de anomalias.`
   },
 
-  // Slide 6: Comparison - The Bottleneck Pitfall
+  // Slide 6: Autoencoder Denso vs Convolucional
   {
     id: 6,
-    type: 'comparison',
-    title: 'O Perigo da Expansão no Bottleneck',
-    subtitle: 'O erro conceitual fatal diagnosticado no Estudo de Caso 2',
-    cardLeft: {
-      badge: 'PROJETO DEFEITUOSO (CASO 2)',
-      title: 'Falso Bottleneck: Expansão de 2x',
-      bullets: [
-        'Entrada: 1 × 64 × 64 = 4.096 pixels.',
-        'Saída do Encoder: 32 × 16 × 16 = 8.192 valores!',
-        'Dim(Z) > Dim(X): a rede tem o dobro da capacidade da entrada.',
-        'A rede vira uma função identidade preguiçosa: decora sem comprimir.'
-      ]
-    },
-    cardRight: {
-      badge: 'PROJETO CORRETO',
-      title: 'Compressão Efetiva (Dim(Z) << Dim(X))',
-      bullets: [
-        'Entrada: 4.096 pixels.',
-        'Espaço Latente Z: vetor com 32 a 64 dimensões.',
-        'Taxa de compressão de 64x a 128x.',
-        'Força a rede a reter apenas as features geradoras essenciais.'
-      ]
-    },
-    notes: `Este é o primeiro grande problema do Estudo de Caso 2 da disciplina:
-O engenheiro declarou que construiu um Autoencoder, mas a saída do seu encoder tinha 8.192 neurônios para uma entrada de apenas 4.096 pixels!
-Em vez de um afunilamento, ele criou uma expansão de duas vezes. A rede simplesmente memorizou os valores por transporte direto sem aprender representações úteis.`
+    type: 'custom',
+    title: 'Autoencoder Denso (MLP) vs. Convolucional (Conv2d)',
+    subtitle: 'Por que preservar a topologia 2D economiza 12× em parâmetros e evita borrões',
+    component: <DenseVsConvAutoencoderIllustration />,
+    notes: `No nosso notebook prático, implementamos primeiro um Autoencoder Denso (MLP) e logo em seguida um ConvAutoencoder para comparar ambos no mesmo dataset.
+
+À esquerda, vemos o problema da MLP: somos obrigados a achatar a imagem com nn.Flatten() em um tripa 1D de 784 números. Isso destrói completamente a noção de vizinhança entre pixels acima, abaixo e ao lado, além de explodir a quantidade de pesos — cerca de 550 mil parâmetros apenas para imagens pequenas de 28 por 28, gerando reconstruções esfumaçadas.
+
+À direita, o ConvAutoencoder preserva os tensores 2D do início ao fim: o Encoder usa filtros compartilhados nn.Conv2d para extrair bordas e texturas locais com apenas ~45 mil parâmetros (12 vezes mais leve!), comprime no gargalo Z e reconstrói bordas muito mais nítidas no Decoder.`
   },
 
-  // Slide 7: Custom - LatentBottleneckSimulator
+  // Slide 7: Convolução Transposta
   {
     id: 7,
     type: 'custom',
-    title: 'Simulador Interativo: Dimensão do Bottleneck',
-    subtitle: 'Altere o tamanho de Z e observe a razão de compressão e a fidelidade da reconstrução',
-    component: <LatentBottleneckSimulator />,
-    notes: `Utilizem este simulador interativo na tela.
-Vocês podem arrastar o slider do tamanho do vetor latente Z de 2 até 512.
-Notem o equilíbrio delicado: se Z for muito pequeno (ex: 2), a imagem reconstruída fica borrada. Se Z for gigante (ex: 512), a compressão é fraca. O ponto ótimo comprime drasticamente os dados preservando contornos semânticos nítidos.`
+    title: 'Convolução Transposta (nn.ConvTranspose2d) e Upsampling',
+    subtitle: 'A mecânica matemática que multiplica a resolução espacial no Decoder',
+    component: <ConvTransposeFormulaIllustration />,
+    notes: `Como o Decoder faz o caminho inverso do MaxPool2d e dobra o tamanho espacial da imagem? Usando a camada nn.ConvTranspose2d do PyTorch!
+
+Vejam a equação no topo: H_out = (H_in - 1) × S - 2P + K. Se entrarmos com um mapa 16 por 16 usando stride S = 2, padding P = 0 e kernel K = 2, obtemos (16 - 1)×2 + 2 = 32! Em duas camadas dessas, saímos de 16×16 para 32×32 e de 32×32 para 64×64.
+
+No diagrama matricial à esquerda, fica fácil visualizar sem mistério: cada valor da matriz 2×2 (a, b, c, d) multiplica o filtro aprendido W de tamanho 2×2 e carimba um bloco correspondente na saída 4×4, com passos de tamanho 2. Diferente de uma interpolação fixa, os pesos w_11 a w_22 são aprendidos via Backpropagation!
+
+E fica uma dica valiosa de engenharia no quadro verde à direita: sempre usem tamanho de kernel K divisível pelo stride S (como K=2, S=2 ou K=4, S=2, P=1), ou combinem nn.Upsample(scale_factor=2) seguido de nn.Conv2d. Quando usamos kernel ímpar com stride par (ex: K=3, S=2), os filtros se sobrepõem de maneira desigual e criam aquele famoso artefato quadriculado de tabuleiro de xadrez.`
   },
 
-  // Slide 8: Comparison - Dense vs Conv Autoencoder
+  // Slide 8: Pipeline PCA e t-SNE
   {
     id: 8,
-    type: 'comparison',
-    title: 'Autoencoder Denso vs. Convolucional',
-    subtitle: 'Por que camadas convolucionais superam redes totalmente conectadas',
-    cardLeft: {
-      badge: 'AUTOENCODER DENSO (MLP)',
-      title: 'Camadas nn.Linear Esticadas',
-      bullets: [
-        'Exige nn.Flatten() na entrada e nn.Unflatten() na saída.',
-        'Perde correlação 2D entre pixels vizinhos.',
-        'Milhões de parâmetros em camadas gigantescas.',
-        'Gera reconstruções borradas e propensas a ruído estocástico.'
-      ]
-    },
-    cardRight: {
-      badge: 'CONV AUTOENCODER',
-      title: 'Preservação Espacial Contínua',
-      bullets: [
-        'Encoder usa nn.Conv2d + nn.MaxPool2d.',
-        'Decoder usa nn.ConvTranspose2d (upsampling aprendido).',
-        'Pesos compartilhados: fração dos parâmetros de uma MLP.',
-        'Reconstrói bordas e detalhes de alta frequência com fidelidade.'
-      ]
-    },
-    notes: `Assim como aprendemos na Aula 06, esticar imagens para MLPs densas é ineficiente.
-No Autoencoder Convolucional, preservamos a geometria 2D do início ao fim: o Encoder reduz a resolução espacial com convoluções, e o Decoder a restaura com Convoluções Transpostas.`
+    type: 'custom',
+    title: 'Auditoria do Espaço Latente com PCA e t-SNE',
+    subtitle: 'Projetando vetores de 32 dimensões em um mapa 2D para inspecionar o aprendizado',
+    component: <LatentProjectionPipelineIllustration />,
+    notes: `Este diagrama responde em cheio à Questão 5 do Estudo de Caso 2: o engenheiro treinou o modelo e nunca olhou para dentro do espaço latente Z!
+
+Como um vetor Z tem 32 ou 64 dimensões, não conseguimos plotá-lo diretamente em um gráfico X e Y. Por isso seguimos este pipeline de 4 etapas em modo model.eval():
+1. Pegamos imagens de teste (normais e anômalas);
+2. Passamos apenas pelo Encoder (z = model.encoder(x)), descartando o Decoder temporariamente;
+3. Aplicamos um algoritmo de redução dimensional — PCA (projeção linear rápida) ou t-SNE / UMAP (projeção não-linear que preserva vizinhanças locais) — reduzindo de 32 colunas para apenas 2 coordenadas (z_x, z_y);
+4. Plotamos o gráfico de dispersão 2D pintando cada ponto pela sua classe verdadeira apenas para auditoria visual!
+
+Em um Autoencoder saudável, as células normais formam uma nuvem compacta e bem organizada, enquanto as células parasitadas caem isoladas na periferia. No Caso 2, a ausência dessa visualização escondeu o fato de que células normais e infectadas estavam completamente misturadas dentro do falso gargalo!`
   },
 
-  // Slide 9: Formula - ConvTranspose2d
+  // Slide 9: Visualizador t-SNE
   {
     id: 9,
-    type: 'formula',
-    title: 'A Convolução Transposta no PyTorch',
-    subtitle: 'Como o Decoder aumenta a resolução espacial aprendendo filtros de upsampling',
-    formula: 'H_{out} = (H_{in} - 1) \\times S - 2P + K, \\qquad \\text{nn.ConvTranspose2d}',
-    variables: [
-      { name: 'H_{in}', desc: 'Altura da imagem comprimida de entrada no bloco do decoder.' },
-      { name: 'S', desc: 'Stride da convolução transposta (fator de ampliação espacial, ex: S=2 dobra o tamanho).' },
-      { name: 'P', desc: 'Padding aplicado internamente na expansão.' },
-      { name: 'K', desc: 'Tamanho do kernel do filtro reconstrutor.' }
-    ],
-    notes: `A camada nn.ConvTranspose2d faz o caminho inverso da convolução comum:
-Se uma Conv2d com stride 2 divide a resolução por 2, a ConvTranspose2d com stride 2 multiplica a resolução por 2! Ela insere zeros entre os pixels e aplica o filtro de pesos aprendidos para preencher os detalhes com suavidade.`
+    type: 'custom',
+    title: 'Simulador Interativo: Agrupamentos e Outliers no t-SNE 2D',
+    subtitle: 'Compare a geometria dos clusters normais e das anomalias nos três regimes de Z',
+    component: <LatentSpaceVisualizer />,
+    notes: `Cliquem nos três botões superiores do simulador para enxergar exatamente o que esperaríamos ver no relatório de auditoria do t-SNE:
+
+- Em 'Ideal (Z = 32)', notem como a rede agrupou espontaneamente os padrões normais em ilhas coesas (azul e verde) sem nunca ter recebido rótulos no treino! E reparem nos marcadores vermelhos com X: as anomalias caem longe dos clusters normais, em regiões vazias do mapa.
+- Em 'Curto (Z = 2)', o funil é tão apertado que esmaga todas as classes e anomalias umas sobre as outras no centro.
+- Em 'Sem Gargalo (Z = 8.192)', reproduzimos a falha do Estudo de Caso 2: como não houve compressão, os vetores guardam pixels brutos espalhados sem estrutura semântica, misturando completamente anomalias e dados saudáveis.`
   },
 
-  // Slide 10: Roadmap - Latent Space Inspection
+  // Slide 10: Hipótese da Variedade Normal
   {
     id: 10,
-    type: 'roadmap',
-    title: 'Inspeção do Espaço Latente com PCA e t-SNE',
-    subtitle: 'Projetando vetores multidimensionais em 2D para auditar a semântica aprendida',
-    steps: [
-      { num: '01', title: 'Extração de Z', desc: 'Passar dados de teste pelo Encoder: z = encoder(x).' },
-      { num: '02', title: 'Redução Dimensional', desc: 'Aplicar PCA (linear) ou t-SNE (não-linear) para mapear Z em 2 coordenadas.' },
-      { num: '03', title: 'Visualização de Clusters', desc: 'Plotar pontos coloridos por classe para verificar agrupamentos naturais.' },
-      { num: '04', title: 'Diagnóstico de Outliers', desc: 'Verificar se dados anômalos caem isolados longe das nuvens normais.' }
-    ],
-    notes: `O vetor latente Z vive em um espaço de 32 ou 64 dimensões que o olho humano não consegue enxergar.
-Para auditar se a rede realmente aprendeu conceitos inteligentes, usamos algoritmos de projeção como PCA ou t-SNE. Quando plotamos os pontos em 2D, descobrimos que dígitos iguais ou folhas saudáveis se agrupam naturalmente em ilhas semânticas!`
+    type: 'custom',
+    title: 'A Hipótese da Variedade Normal (Treino Só com Saudáveis)',
+    subtitle: 'Por que o Decoder "apaga" o parasita e transforma o resíduo em um alarme',
+    component: <NormalManifoldIllustration />,
+    notes: `Aqui conectamos a geometria do espaço latente à detecção prática de anomalias em lâminas de malária ou inspeção industrial.
+
+A regra de ouro é: durante o treinamento, mostramos ao Autoencoder EXCLUSIVAMENTE imagens normais (100% saudáveis). O gargalo Z e o Decoder se tornam especialistas em desenhar células saudáveis — o que chamamos de Variedade Normal (Normal Manifold).
+
+Na faixa verde superior (Cenário A), entra uma célula saudável no teste: o Encoder codifica sem dificuldade, o Decoder reconstrói uma célula quase idêntica e o mapa de resíduo |X - X_hat|² dá quase zero (MSE = 0.014, abaixo do limiar tau).
+
+Na faixa laranja inferior (Cenário B), entra uma célula com o parasita da malária! O gargalo Z restrito não possui 'vocabulário' para codificar aquela mancha escura inédita. Então o Decoder reconstrói o que ele sabe fazer: uma célula limpa sem parasita! Quando subtraímos a entrada com parasita da saída limpa, o mapa residual explode exatamente em cima da lesão, gerando MSE alto (0.052 > tau) e disparando o alarme de anomalia!`
   },
 
-  // Slide 11: Custom - LatentSpaceVisualizer
+  // Slide 11: Fórmula Erro MSE
   {
     id: 11,
     type: 'custom',
-    title: 'Visualizador Interativo: O Espaço Latente 2D',
-    subtitle: 'Observe o agrupamento natural das classes e o isolamento dos pontos anômalos',
-    component: <LatentSpaceVisualizer />,
-    notes: `Neste simulador na tela, observem como os dados normais se agrupam em clusters definidos.
-Agora notem os pontos vermelhos (anomalias): eles caem em regiões vazias do espaço latente, longe das variedades normais aprendidas pelo modelo.`
+    title: 'Escore de Anomalia por Erro MSE Pixel a Pixel',
+    subtitle: 'Calculando o erro individual por amostra em PyTorch sem misturar o batch',
+    component: <ReconstructionErrorFormulaIllustration />,
+    notes: `Vamos conferir a matemática exata e o detalhe de implementação em PyTorch para não errar no código!
+
+Para cada imagem x de teste, o escore escalar de anomalia e(x) é a média das diferenças quadráticas entre cada pixel original x_{c,i,j} e o pixel reconstruído x_hat_{c,i,j} ao longo dos canais C, altura H e largura W.
+
+Vejam o exemplo numérico 3 por 3 abaixo: todos os pixels normais ao redor valiam 0.1 ou 0.2 e foram reconstruídos perfeitamente com erro zero. Já o pixel central anômalo valia 0.9, mas o Decoder reconstruiu o valor normal esperado de 0.2. A diferença ao quadrado dá (0.9 - 0.2)² = 0.49, puxando a média e(x) para cima!
+
+Atenção ao detalhe técnico em PyTorch: nn.MSELoss() padrão tira uma média única do batch inteiro! Na hora de detectar anomalias precisamos de UM escore por imagem, usando ((x - x_hat) ** 2).mean(dim=(1, 2, 3)) ou nn.MSELoss(reduction='none') seguido de mean nas dimensões espaciais.`
   },
 
-  // Slide 12: Comparison - Normal Manifold Hypothesis
+  // Slide 12: Simulador de Thresholds
   {
     id: 12,
-    type: 'comparison',
-    title: 'A Hipótese da Variedade Normal',
-    subtitle: 'Por que o erro de reconstrução detecta anomalias sem precisar de rótulos',
-    cardLeft: {
-      badge: 'DADO NORMAL (TREINADO)',
-      title: 'Reconstrução de Baixo Erro',
-      bullets: [
-        'A rede viu milhares de exemplos normais semelhantes no treino.',
-        'O bottleneck consegue codificar perfeitamente suas variações.',
-        'A imagem reconstruída x̂ é quase idêntica à original x.',
-        'Erro de Reconstrução MSE: ||x - x̂||² ≈ 0.'
-      ]
-    },
-    cardRight: {
-      badge: 'DADO ANÔMALO (INÉDITO)',
-      title: 'Reconstrução de Alto Erro',
-      bullets: [
-        'O defeito ou formato estranho nunca foi visto no treino.',
-        'O bottleneck não possui capacidade para codificar essa deformação.',
-        'O decoder tenta forçar o dado a se parecer com um padrão normal.',
-        'Erro de Reconstrução MSE dispara para valores elevados!'
-      ]
-    },
-    notes: `Aqui está o princípio fundamental da detecção de anomalias com Autoencoders:
-Se você treinar a rede apenas com peças perfeitas, o modelo se torna um especialista em reconstruir peças perfeitas.
-Quando uma peça rachada ou manchada entra na rede, o gargalo não sabe representar a rachadura. O decoder tenta 'consertar' a peça, gerando uma diferença gigante entre entrada e saída. Esse erro elevado é o nosso alarme de anomalia!`
+    type: 'custom',
+    title: 'Simulador Interativo: Distribuições de Erro e Threshold (τ)',
+    subtitle: 'Reproduzindo os números reais do Estudo de Caso 2 e o impacto nos Falsos Negativos',
+    component: <AnomalyThresholdSimulator />,
+    notes: `Este simulador plota em escala real as duas curvas de erro reportadas no Estudo de Caso 2: em azul, as 500 células normais (média 0.0261, desvio 0.0038); em vermelho, as 500 células parasitadas (média 0.0308, desvio 0.0049).
+
+Cliquem primeiro no botão 'Ingênuo μ+2σ (τ = 0.0325)': reparem onde cai a linha tracejada! O limiar 0.0325 ficou ACIMA da própria média das células parasitadas (0.0308)! Toda a imensa área sombreada em rosa à esquerda da linha roxa representa pacientes com malária classificados erroneamente como saudáveis — mais de 300 Falsos Negativos e um Recall desastroso perto de 37%!
+
+Agora cliquem em 'Triagem Clínica (τ = 0.0265)' ou 'Recall ≥ 95% (τ = 0.0230)' e movam o slider: ao puxar o limiar para a esquerda, encolhemos drasticamente a área rosa de Falsos Negativos e elevamos o Recall acima de 90%–95%. Pagamos o preço de mais Falsos Positivos (exames normais enviados para revisão humana no microscópio), o que em triagem médica é infinitamente mais seguro do que mandar um paciente infectado para casa sem tratamento!`
   },
 
-  // Slide 13: Formula - Reconstruction Error MSE
+  // Slide 13: Calibração Clínica de Threshold
   {
     id: 13,
-    type: 'formula',
-    title: 'O Escore de Anomalia por Erro MSE',
-    subtitle: 'Calculando a distância pixel a pixel entre o original e a reconstrução',
-    formula: 'e(x) = \\frac{1}{H \\times W \\times C} \\sum_{i=1}^{H} \\sum_{j=1}^{W} \\sum_{c=1}^{C} \\left( x_{i,j,c} - \\hat{x}_{i,j,c} \\right)^2',
-    variables: [
-      { name: 'x', desc: 'Imagem original de teste apresentada ao modelo.' },
-      { name: '\\hat{x}', desc: 'Imagem reconstruída na saída do decoder.' },
-      { name: 'e(x)', desc: 'Escore escalar de anomalia: quanto maior o valor, maior a probabilidade de ser um defeito.' },
-      { name: 'Regra de Decisão', desc: 'Se e(x) > \\tau \\Rightarrow \\text{Classificar como Anomalia; caso contrário, Normal.}' }
-    ],
-    notes: `O escore de anomalia é simplesmente a média dos erros quadráticos de todos os pixels da imagem.
-Definimos um limiar tau: qualquer imagem cujo erro de reconstrução ultrapasse tau é classificada como anomalia. Mas como escolher esse limiar tau? Esse é o cerne da discussão a seguir.`
+    type: 'custom',
+    title: 'Por Que μ + 2σ no Treino Falha vs. Curvas ROC / PR na Validação',
+    subtitle: 'Estratégia robusta de seleção de limiar para responder à Questão 4 do Estudo de Caso 2',
+    component: <ThresholdCalibrationIllustration />,
+    notes: `Sistematizando a resposta completa da Questão 4 do Estudo de Caso 2: por que a fórmula tau = media(train) + 2 * std(train) é tecnicamente indefensável para triagem clínica?
+
+Por três motivos concretos mostrados à esquerda:
+1. Ela assume que os erros MSE seguem uma distribuição Gaussiana simétrica perfeita, quando erros quadráticos são sempre positivos e costumam ter cauda longa à direita;
+2. Ela foi estimada nos próprios dados vistos no treino (onde o modelo já está otimizado e tem perda menor do que em dados novos);
+3. Principalmente: como o treino só tem células saudáveis, essa regra fixa arbitrariamente ~2,3% a 5% de alarme falso nas saudáveis SEM OLHAR onde estão os erros das células parasitadas nem o custo vital dos Falsos Negativos!
+
+Qual é o protocolo correto mostrado à direita?
+Mantemos o treino do Autoencoder 100% não-supervisionado (apenas saudáveis), mas reservamos um conjunto de VALIDAÇÃO MISTO contendo células saudáveis e um pequeno lote rotulado de células parasitadas. Calculamos os erros e(x) na validação, traçamos a curva ROC e a curva Precision-Recall, escolhemos o limiar tau* que garante a Sensibilidade clínica exigida (ex: Recall >= 95%), travamos esse tau* e só então avaliamos uma única vez no conjunto de Teste isolado!`
   },
 
-  // Slide 14: Custom - AnomalyThresholdSimulator
+  // Slide 14: Quiz de Fixação
   {
     id: 14,
     type: 'custom',
-    title: 'Simulador Interativo: Calibração de Thresholds',
-    subtitle: 'Compare a regra empírica μ + 2σ com a curva ROC/PR orientada por Recall',
-    component: <AnomalyThresholdSimulator />,
-    notes: `Utilizem o simulador na tela.
-Vejam as duas distribuições sobrepostas: a curva azul representa os erros das amostras normais e a curva vermelha representa os erros das anomalias.
-Mexam na linha do threshold: se colocarem a linha muito para a direita, muitos defeitos passarão despercebidos (falsos negativos). Se colocarem muito para a esquerda, peças normais serão descartadas (falsos positivos).`
-  },
-
-  // Slide 15: Comparison - The Threshold Dilemma
-  {
-    id: 15,
-    type: 'comparison',
-    title: 'Crítica à Regra Ingênua: μ + 2σ',
-    subtitle: 'O segundo erro conceitual gravíssimo do Estudo de Caso 2',
-    cardLeft: {
-      badge: 'REGRA INGÊNUA (μ + 2σ)',
-      title: 'Calculada Sobre o Treino',
-      bullets: [
-        'Calcula média (μ) e desvio (σ) dos erros do treino.',
-        'Supõe cegamente uma distribuição perfeitamente normal gaussiana.',
-        'Ignora completamente a distribuição real dos defeitos e anomalias.',
-        'No Caso 2: resultou em Recall de míseros 37% (63% dos defeitos vazaram!).'
-      ]
-    },
-    cardRight: {
-      badge: 'CALIBRAÇÃO PROFISSIONAL',
-      title: 'Curvas ROC / PR no Validação',
-      bullets: [
-        'Utiliza um pequeno conjunto de validação com anomalias rotuladas.',
-        'Plota a curva Precision-Recall e a curva ROC.',
-        'Fixa o limiar de acordo com a Sensibilidade clínica/industrial exigida (ex: Recall ≥ 95%).',
-        'Garante controle quantitativo sobre o impacto financeiro de falsos alarmes.'
-      ]
-    },
-    notes: `Atenção total para o Estudo de Caso 2:
-O engenheiro do caso calculou o limiar usando mu + 2*sigma apenas sobre as perdas do conjunto de treino.
-Isso é um erro metodológico grave: o treino não contém anomalias! A regra pressupõe arbitrariamente que 95% dos dados são normais e os 5% da cauda são defeitos. O resultado foi um desastre: Recall de apenas 37%, deixando 63% das peças com defeito passarem livres para os clientes!`
-  },
-
-  // Slide 16: Custom - Quiz
-  {
-    id: 16,
-    type: 'custom',
-    title: 'Quiz de Fixação: Autoencoders & Detecção de Anomalias',
-    subtitle: 'Teste seus conhecimentos sobre bottlenecks, ConvTranspose2d e seleção de limiares',
+    title: 'Quiz de Fixação: Autoencoders, Espaço Latente & Estudo de Caso 2',
+    subtitle: 'Consolide os quatro pilares diagnósticos antes de partir para o Jupyter Notebook',
     component: <AutoencoderQuizWidget />,
-    notes: `Vamos testar nosso domínio!
-Respondam às perguntas interativas sobre a razão de compressão do gargalo, a camada correta de upsampling e a melhor estratégia para escolher limiares de decisão.`
-  },
+    notes: `Para encerrar nossa apresentação e aquecer os motores para o código, vamos responder juntos a estas quatro questões de revisão rápida que sintetizam toda a aula e o Estudo de Caso 2:
 
-  // Slide 17: Roadmap - Case Study 2 Synthesis
-  {
-    id: 17,
-    type: 'roadmap',
-    title: 'Gabarito Síntese: Estudo de Caso 2',
-    subtitle: 'Checklist completo das falhas e correções a documentar no seu relatório',
-    steps: [
-      { num: '01', title: 'Falso Bottleneck', desc: 'Diagnosticar que 8.192 > 4.096 é expansão dimensional e propor vetor Z compacto.' },
-      { num: '02', title: 'Inspeção Latente', desc: 'Citar a ausência de t-SNE / PCA e propor visualização 2D de agrupamento.' },
-      { num: '03', title: 'Erro de Threshold', desc: 'Criticar a regra μ + 2σ calculada no treino e substituir por curva ROC/PR em validação.' },
-      { num: '04', title: 'Impacto Estimado', desc: 'Estimar aumento substancial de Sensibilidade/Recall de 0.37 para ≥ 0.90.' }
-    ],
-    notes: `Aqui está o resumo definitivo do que vocês devem argumentar no Estudo de Caso 2:
-1. O bottleneck era uma expansão de 2x (8192 > 4096).
-2. Não houve inspeção latente via t-SNE.
-3. O limiar mu + 2 sigma foi calculado de forma ingênua sobre o treino.
-4. A correção eleva o Recall de 37% para mais de 90%, protegendo o negócio de falhas catastróficas.`
-  },
+1. O diagnóstico matemático do falso bottleneck (8.192 valores > 4.096 pixels de entrada = expansão de 2x);
+2. A superioridade estrutural e de parâmetros do ConvAutoencoder sobre a MLP achatada;
+3. O papel do t-SNE/PCA na auditoria de clusters normais vs. anomalias isoladas;
+4. A calibração correta do limiar tau via curvas ROC e Precision-Recall em validação mista focada em alto Recall clínico.
 
-  // Slide 18: Next Steps
-  {
-    id: 18,
-    type: 'roadmap',
-    title: 'Próximos Passos: Aula 09',
-    subtitle: 'Avaliação Crítica de Modelos & Métricas sob Desbalanceamento',
-    steps: [
-      { num: '01', title: 'A Falácia da Acurácia', desc: 'Por que acurácia de 88% esconde sistemas médicos perigosos.' },
-      { num: '02', title: 'Métricas Clínicas', desc: 'Sensibilidade (Recall) vs Especificidade e a exigência de 95% da OMS.' },
-      { num: '03', title: 'Perda Ponderada', desc: 'Configuração de class_weights em torch.nn.CrossEntropyLoss().' },
-      { num: '04', title: 'Estudo de Caso 1', desc: 'Gabarito conceitual completo da Triagem de Malária em células sanguíneas.' }
-    ],
-    notes: `Na nossa próxima aula — Aula 09 —, abordaremos a Avaliação Crítica e Métricas em Datasets Desbalanceados, resolvendo o Estudo de Caso 1 (Triagem de Malária). Muito obrigado a todos e até a próxima!`
+Agora vamos abrir o nosso Jupyter Notebook prático para treinar o Autoencoder Denso e o ConvAutoencoder no PyTorch, projetar o espaço latente com t-SNE e construir nosso detector completo de anomalias com curvas ROC e PR!`
   }
 ];

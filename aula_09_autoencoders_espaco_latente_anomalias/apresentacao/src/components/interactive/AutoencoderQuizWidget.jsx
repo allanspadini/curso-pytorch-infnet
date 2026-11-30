@@ -1,218 +1,187 @@
 import React, { useState } from 'react';
-import { HelpCircle, CheckCircle, XCircle, RotateCcw } from 'lucide-react';
 
 export default function AutoencoderQuizWidget() {
+  const [selectedAnswers, setSelectedAnswers] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+
   const questions = [
     {
       id: 1,
-      question: 'Qual é o papel fundamental do "Bottleneck" (gargalo latente) em um Autoencoder?',
+      question: '1. No Estudo de Caso 2, a entrada tem 1×64×64 (4.096 px) e o Encoder entrega 32×16×16 (8.192 valores). Qual o efeito?',
       options: [
-        'Aumentar o número de parâmetros da rede para memorizar todas as imagens.',
-        'Forçar a rede a comprimir os dados, retendo apenas as características essenciais e eliminando ruídos.',
-        'Classificar a imagem de entrada em categorias pré-definidas com Softmax.',
-        'Evitar que o gradiente desapareça durante a retropropagação.'
+        'A) Compressão ótima de 50%, ideal para filtrar parasitas.',
+        'B) Expansão de 2× (falso bottleneck): a rede vira quase identidade e reconstrói até anomalias.',
+        'C) Desaparecimento imediato dos gradientes na primeira época.',
+        'D) Impossibilidade matemática de usar nn.ConvTranspose2d no Decoder.'
       ],
       correct: 1,
-      explanation: 'O Bottleneck restringe a capacidade da rede, obrigando-a a aprender um manifold compacto dos dados sem memorizar ruídos.'
+      explanation: 'Com 8.192 > 4.096 não há gargalo: sobra capacidade para copiar padrões anômalos, deixando o MSE de normais (0.0261) e parasitadas (0.0308) quase iguais.'
     },
     {
       id: 2,
-      question: 'O que acontece se a dimensão do espaço latente (Z) for maior do que o tamanho da imagem de entrada (X)?',
+      question: '2. Qual a vantagem do ConvAutoencoder (Conv2d + ConvTranspose2d) frente ao Autoencoder Denso (MLP)?',
       options: [
-        'O modelo alcança a compressão máxima sem perda de informação.',
-        'O modelo ganha capacidade excessiva, agindo quase como uma função identidade e memorizando o input sem aprender representações úteis.',
-        'O tempo de treinamento diminui drasticamente.',
-        'A perda MSE se torna exatamente zero em todas as imagens.'
+        'A) Preserva a vizinhança espacial 2D e reduz drasticamente os parâmetros via pesos compartilhados.',
+        'B) Exige nn.Flatten() logo antes da primeira convolução.',
+        'C) Elimina a necessidade de função de perda MSELoss.',
+        'D) Funciona apenas quando Dim(Z) é maior que Dim(X).'
       ],
-      correct: 1,
-      explanation: 'Sem um gargalo menor que o input, o Autoencoder perde sua restrição de capacidade e passa a apenas copiar a entrada para a saída.'
+      correct: 0,
+      explanation: 'Filtros 2D preservam bordas e estruturas locais com ~12× menos pesos do que camadas lineares esticadas.'
     },
     {
       id: 3,
-      question: 'Por que o ConvAutoencoder é superior ao Autoencoder Denso (MLP) para processamento de imagens?',
+      question: '3. O que esperamos ver no t-SNE 2D do espaço latente Z de um Autoencoder bem treinado apenas com normais?',
       options: [
-        'Porque camadas lineares não conseguem processar valores numéricos entre 0 e 1.',
-        'Porque Conv2D preserva a vizinhança espacial 2D da imagem e exige significativamente menos parâmetros graças ao compartilhamento de pesos.',
-        'Porque Autoencoders Densos só funcionam com imagens em escala de cinza.',
-        'Porque a convolução garante que a reconstrução seja sempre 100% perfeita.'
+        'A) Normais e anomalias perfeitamente misturadas na mesma nuvem central.',
+        'B) Células normais agrupadas em clusters coesos e anomalias projetadas isoladas na periferia.',
+        'C) Todos os vetores Z exatamente iguais a zero.',
+        'D) A curva de perda por época substituindo as coordenadas 2D.'
       ],
       correct: 1,
-      explanation: 'Conv2D evita o estiramento (flattening) 1D, mantendo a topologia 2D e economizando milhões de parâmetros em relação a camadas lineares.'
+      explanation: 'O gargalo organiza o manifold normal em regiões compactas; padrões inéditos caem fora desses agrupamentos.'
     },
     {
       id: 4,
-      question: 'Como um Autoencoder treinado APENAS com imagens normais detecta uma anomalia em teste?',
+      question: '4. Como substituir corretamente a regra ingênua τ = μ_treino + 2σ_treino em triagem médica?',
       options: [
-        'Calculando a probabilidade da classe anômala na última camada Softmax.',
-        'Ao receber uma amostra anômala, o modelo tenta projetá-la no manifold normal e falha em reconstruir o padrão anômalo, gerando um Erro MSE de reconstrução elevado.',
-        'Reconstruindo a anomalia com erro zero e a imagem normal com erro alto.',
-        'Parando o treinamento automaticamente assim que detecta um parasita.'
+        'A) Usar μ_treino + 5σ_treino para reduzir ainda mais o Recall.',
+        'B) Calibrar τ em validação mista rotulada via curvas ROC/PR fixando a Sensibilidade alvo (ex: Recall ≥ 95%).',
+        'C) Escolher τ diretamente olhando o conjunto de teste final.',
+        'D) Treinar o Autoencoder apenas com imagens parasitadas.'
       ],
       correct: 1,
-      explanation: 'Como o modelo só aprendeu a reconstruir dados normais, ele falha ao tentar reconstruir padrões anômalos que não conhece, elevando o MSE.'
-    },
-    {
-      id: 5,
-      question: 'Por que a regra estática "Threshold = mean(train) + 2 * std(train)" é inadequada para triagem médica de anomalias?',
-      options: [
-        'Porque ela ignora a distribuição dos erros nas amostras anômalas e pode resultar em baixíssimo Recall (muitos Falsos Negativos perigosos).',
-        'Porque desvios padrões não podem ser calculados em tensores do PyTorch.',
-        'Porque ela sempre resulta em 100% de Precisão.',
-        'Porque o conjunto de treino já possui imagens anômalas rotuladas.'
-      ],
-      correct: 0,
-      explanation: 'O threshold de treino ignora a distribuição anômala real. Em aplicações médicas, ajustamos o threshold em validação focado em alto Recall (Sensibilidade).'
+      explanation: 'Um conjunto de validação com normais e anomalias permite escolher τ guiado pelo Recall clínico sem vazar dados do teste.'
     }
   ];
 
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const [selectedOpt, setSelectedOpt] = useState(null);
-  const [showAnswer, setShowAnswer] = useState(false);
-  const [score, setScore] = useState(0);
-  const [isFinished, setIsFinished] = useState(false);
-
-  const q = questions[currentIdx];
-
-  const handleSelect = (idx) => {
-    if (showAnswer) return;
-    setSelectedOpt(idx);
+  const handleSelect = (qId, optIdx) => {
+    if (submitted) return;
+    setSelectedAnswers((prev) => ({ ...prev, [qId]: optIdx }));
   };
 
-  const handleConfirm = () => {
-    if (selectedOpt === null) return;
-    setShowAnswer(true);
-    if (selectedOpt === q.correct) {
-      setScore((prev) => prev + 1);
-    }
-  };
-
-  const handleNext = () => {
-    setSelectedOpt(null);
-    setShowAnswer(false);
-    if (currentIdx < questions.length - 1) {
-      setCurrentIdx((prev) => prev + 1);
-    } else {
-      setIsFinished(true);
-    }
-  };
-
-  const handleRestart = () => {
-    setCurrentIdx(0);
-    setSelectedOpt(null);
-    setShowAnswer(false);
-    setScore(0);
-    setIsFinished(false);
+  const calculateScore = () => {
+    let score = 0;
+    questions.forEach((q) => {
+      if (selectedAnswers[q.id] === q.correct) score++;
+    });
+    return score;
   };
 
   return (
     <div className="interactive-container">
       <div className="interactive-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <HelpCircle size={20} color="#1BB5D8" />
-          <h3 style={{ color: '#0A345D', fontSize: '1.05rem', fontWeight: 700 }}>
-            Quiz Interativo: Autoencoders e Detecção de Anomalias
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <span className="badge-tag badge-cyan">Consolidação &amp; Estudo de Caso 2</span>
+          <h3 style={{ margin: 0, color: '#0A345D', fontSize: '1.08rem' }}>
+            Quiz Interativo: Bottleneck, Espaço Latente &amp; Calibração de Limiares
           </h3>
         </div>
-        <span className="card-header-badge" style={{ background: 'rgba(27,181,216,0.15)', color: '#0E7490' }}>
-          Questão {currentIdx + 1} de {questions.length}
-        </span>
+        <div>
+          {submitted ? (
+            <button
+              className="btn-interactive"
+              onClick={() => { setSubmitted(false); setSelectedAnswers({}); }}
+            >
+              🔄 Refazer Quiz
+            </button>
+          ) : (
+            <button
+              className="btn-interactive active"
+              onClick={() => setSubmitted(true)}
+              disabled={Object.keys(selectedAnswers).length < questions.length}
+            >
+              ✅ Verificar Respostas ({Object.keys(selectedAnswers).length}/{questions.length})
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="interactive-body" style={{ flexDirection: 'column', gap: '16px', width: '100%' }}>
-        {!isFinished ? (
-          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <h4 style={{ color: '#0A345D', fontSize: '1.05rem', fontWeight: 700 }}>
-              {q.question}
-            </h4>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {q.options.map((opt, idx) => {
-                let btnStyle = {
-                  background: '#F8FAFC',
-                  border: '1px solid #CBD5E1',
-                  color: '#1E293B',
-                  padding: '12px 16px',
-                  borderRadius: '8px',
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                  fontSize: '0.9rem',
-                  transition: 'all 0.15s ease',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px'
-                };
-
-                if (selectedOpt === idx) {
-                  btnStyle.background = '#E0F2FE';
-                  btnStyle.borderColor = '#1BB5D8';
-                  btnStyle.color = '#0A345D';
-                  btnStyle.fontWeight = '600';
-                }
-
-                if (showAnswer) {
-                  if (idx === q.correct) {
-                    btnStyle.background = '#DCFCE7';
-                    btnStyle.borderColor = '#22C55E';
-                    btnStyle.color = '#15803D';
-                    btnStyle.fontWeight = '700';
-                  } else if (selectedOpt === idx && idx !== q.correct) {
-                    btnStyle.background = '#FEE2E2';
-                    btnStyle.borderColor = '#EF4444';
-                    btnStyle.color = '#B91C1C';
-                  }
-                }
-
-                return (
-                  <button
-                    key={idx}
-                    style={btnStyle}
-                    onClick={() => handleSelect(idx)}
-                    disabled={showAnswer}
-                  >
-                    <span>{String.fromCharCode(65 + idx)})</span>
-                    <span style={{ flex: 1 }}>{opt}</span>
-                    {showAnswer && idx === q.correct && <CheckCircle size={18} color="#166534" />}
-                    {showAnswer && selectedOpt === idx && idx !== q.correct && <XCircle size={18} color="#991B1B" />}
-                  </button>
-                );
-              })}
-            </div>
-
-            {showAnswer && (
-              <div style={{ background: '#F0F9FF', border: '1px solid #BAE6FD', padding: '12px', borderRadius: '8px', fontSize: '0.85rem', color: '#0369A1' }}>
-                💡 <strong>Explicação:</strong> {q.explanation}
-              </div>
-            )}
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
-              {!showAnswer ? (
-                <button
-                  className="btn-interactive active"
-                  onClick={handleConfirm}
-                  disabled={selectedOpt === null}
-                >
-                  Confirmar Resposta
-                </button>
-              ) : (
-                <button className="btn-interactive active" onClick={handleNext}>
-                  {currentIdx < questions.length - 1 ? 'Próxima Questão' : 'Ver Resultado Final'}
-                </button>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div style={{ textAlignment: 'center', width: '100%', padding: '20px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px' }}>
-            <h3 style={{ color: '#0A345D', fontSize: '1.4rem', fontWeight: 800 }}>
-              🎉 Quiz Concluído!
-            </h3>
-            <p style={{ fontSize: '1.1rem', color: '#475569' }}>
-              Você acertou <strong>{score}</strong> de <strong>{questions.length}</strong> questões ({((score / questions.length) * 100).toFixed(0)}%).
-            </p>
-            <button className="btn-interactive active" onClick={handleRestart} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-              <RotateCcw size={16} /> Reiniciar Quiz
-            </button>
+      {/* All 4 questions visible simultaneously in 2x2 grid (100% PDF compatible!) */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', flex: 1, overflowY: 'auto' }}>
+        {submitted && (
+          <div style={{ gridColumn: 'span 2', background: '#ECFDF5', border: '2px solid #16A34A', padding: '6px 12px', borderRadius: '8px', color: '#15803D', textAlign: 'center', fontWeight: 800, fontSize: '0.92rem' }}>
+            🎉 Resultado: {calculateScore()} de {questions.length} questões corretas!
           </div>
         )}
+
+        {questions.map((q) => {
+          const selected = selectedAnswers[q.id];
+          const isCorrect = selected === q.correct;
+
+          return (
+            <div
+              key={q.id}
+              style={{
+                background: '#F8FAFC',
+                border: '1px solid #CBD5E1',
+                padding: '9px 12px',
+                borderRadius: '8px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '5px'
+              }}
+            >
+              <div style={{ fontWeight: 700, color: '#0A345D', fontSize: '0.82rem', lineHeight: 1.28 }}>
+                {q.question}
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                {q.options.map((opt, idx) => {
+                  const isThisSelected = selected === idx;
+                  let btnBg = '#FFFFFF';
+                  let btnBorder = '#CBD5E1';
+                  let btnColor = '#1E293B';
+
+                  if (isThisSelected) {
+                    btnBg = '#0A345D';
+                    btnBorder = '#0284C7';
+                    btnColor = '#FFFFFF';
+                  }
+
+                  if (submitted) {
+                    if (idx === q.correct) {
+                      btnBg = '#16A34A';
+                      btnBorder = '#15803D';
+                      btnColor = '#FFFFFF';
+                    } else if (isThisSelected && !isCorrect) {
+                      btnBg = '#D84315';
+                      btnBorder = '#C2410C';
+                      btnColor = '#FFFFFF';
+                    }
+                  }
+
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => handleSelect(q.id, idx)}
+                      style={{
+                        background: btnBg,
+                        border: `1.5px solid ${btnBorder}`,
+                        color: btnColor,
+                        padding: '5px 9px',
+                        borderRadius: '5px',
+                        textAlign: 'left',
+                        cursor: submitted ? 'default' : 'pointer',
+                        fontSize: '0.75rem',
+                        fontWeight: isThisSelected ? 700 : 500,
+                        lineHeight: 1.24
+                      }}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {submitted && (
+                <div style={{ background: isCorrect ? '#F0FDF4' : '#FFF7ED', borderLeft: `3px solid ${isCorrect ? '#16A34A' : '#D84315'}`, padding: '4px 8px', borderRadius: '4px', fontSize: '0.72rem', color: '#334155' }}>
+                  <strong>Explicação:</strong> {q.explanation}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

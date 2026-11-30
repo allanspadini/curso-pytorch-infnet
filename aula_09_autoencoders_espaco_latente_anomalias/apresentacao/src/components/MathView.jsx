@@ -1,21 +1,18 @@
 import React, { useEffect, useRef } from 'react';
 import katex from 'katex';
 
-export default function MathView({ math, displayMode = false }) {
+export default function MathView({ math, block = false, displayMode = false }) {
   const containerRef = useRef(null);
+  const isBlock = block || displayMode;
 
   useEffect(() => {
     if (containerRef.current && math) {
-      try {
-        katex.render(math, containerRef.current, {
-          displayMode,
-          throwOnError: false
-        });
-      } catch (err) {
-        console.error("KaTeX Error:", err);
-      }
+      katex.render(math, containerRef.current, {
+        displayMode: isBlock,
+        throwOnError: false,
+      });
     }
-  }, [math, displayMode]);
+  }, [math, isBlock]);
 
-  return <span ref={containerRef} />;
+  return <span ref={containerRef} className={isBlock ? 'katex-block' : 'katex-inline'} />;
 }

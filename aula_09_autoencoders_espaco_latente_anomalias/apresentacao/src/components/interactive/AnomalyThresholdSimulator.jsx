@@ -1,146 +1,196 @@
 import React, { useState } from 'react';
-import { Activity, AlertTriangle, Target, CheckCircle } from 'lucide-react';
+import { Activity } from 'lucide-react';
+
+// Standard normal PDF & approximate CDF (Abramowitz-Stegun) for exact Case Study 2 numbers!
+function gaussPdf(x, mean, std) {
+  const z = (x - mean) / std;
+  return Math.exp(-0.5 * z * z) / (std * Math.sqrt(2 * Math.PI));
+}
+
+function normCdf(x, mean, std) {
+  const z = (x - mean) / std;
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const d = 0.3989423 * Math.exp((-z * z) / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z > 0 ? 1 - p : p;
+}
 
 export default function AnomalyThresholdSimulator() {
-  // Threshold value in range [0.015, 0.045]
-  const [threshold, setThreshold] = useState(0.0325);
+  // Exact Case Study 2 parameters:
+  // Normal (500): mean = 0.0261, std = 0.0038
+  // Parasitized (500): mean = 0.0308, std = 0.0049
+  // Naive train threshold: 0.0243 + 2 * 0.0041 = 0.0325
+  const [threshold, setThreshold] = useState(0.0265);
 
-  // Simulated reconstruction loss distributions
-  // Normal: mean 0.025, std 0.004 (500 samples)
-  // Anomaly: mean 0.031, std 0.005 (500 samples)
-  
-  // Calculate simulated TP, FP, TN, FN
-  // Approximation formulas based on normal CDF / threshold
-  const calcMetrics = (t) => {
-    // Normal samples (500): Loss < t -> True Negative (TN), Loss >= t -> False Positive (FP)
-    const fpRatio = Math.max(0, Math.min(1, (0.035 - t) / 0.018));
-    const fp = Math.round(500 * fpRatio * 0.4);
-    const tn = 500 - fp;
+  const minX = 0.014;
+  const maxX = 0.046;
+  const plotLeft = 55;
+  const plotRight = 895;
+  const plotTop = 26;
+  const plotBottom = 188;
+  const plotWidth = plotRight - plotLeft;
+  const plotHeight = plotBottom - plotTop;
 
-    // Anomaly samples (500): Loss >= t -> True Positive (TP), Loss < t -> False Negative (FN)
-    const tpRatio = Math.max(0, Math.min(1, (0.042 - t) / 0.020));
-    const tp = Math.round(500 * tpRatio);
-    const fn = 500 - tp;
+  const toSvgX = (val) => plotLeft + ((val - minX) / (maxX - minX)) * plotWidth;
+  const maxPdf = gaussPdf(0.0261, 0.0261, 0.0038) * 1.08;
+  const toSvgY = (pdf) => plotBottom - (pdf / maxPdf) * plotHeight;
 
-    const precision = tp + fp > 0 ? (tp / (tp + fp)).toFixed(2) : '1.00';
-    const recall = (tp / 500).toFixed(2);
-    const f1 = (tp + fp > 0 && parseFloat(precision) + parseFloat(recall) > 0)
-      ? ((2 * parseFloat(precision) * parseFloat(recall)) / (parseFloat(precision) + parseFloat(recall))).toFixed(2)
-      : '0.00';
-
-    return { tp, fp, tn, fn, precision, recall, f1 };
+  const buildCurvePath = (mean, std, fromVal, toVal, closed = false) => {
+    const steps = 70;
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const xv = fromVal + ((toVal - fromVal) * i) / steps;
+      pts.push(`${toSvgX(xv).toFixed(1)},${toSvgY(gaussPdf(xv, mean, std)).toFixed(1)}`);
+    }
+    if (closed) {
+      return `M ${toSvgX(fromVal).toFixed(1)},${plotBottom} L ${pts.join(' L ')} L ${toSvgX(toVal).toFixed(1)},${plotBottom} Z`;
+    }
+    return `M ${pts.join(' L ')}`;
   };
 
-  const metrics = calcMetrics(threshold);
-  const naiveThreshold = 0.0325; // mean(0.0243) + 2*std(0.0041)
+  // Metrics on 500 Normal + 500 Parasitized
+  const tnRate = normCdf(threshold, 0.0261, 0.0038);
+  const fp = Math.round(500 * (1 - tnRate));
+  const fnRate = normCdf(threshold, 0.0308, 0.0049);
+  const fn = Math.round(500 * fnRate);
+  const tp = 500 - fn;
+
+  const precisionVal = tp + fp > 0 ? tp / (tp + fp) : 1;
+  const recallVal = tp / 500;
+  const f1Val = precisionVal + recallVal > 0 ? (2 * precisionVal * recallVal) / (precisionVal + recallVal) : 0;
+
+  const threshX = toSvgX(threshold);
+  const naiveX = toSvgX(0.0325);
 
   return (
     <div className="interactive-container">
       <div className="interactive-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Activity size={20} color="#FF7043" />
-          <h3 style={{ color: '#0A345D', fontSize: '1.05rem', fontWeight: 700 }}>
-            Simulador de Detecção de Anomalias & Limiar (Threshold) de Reconstrução
+          <Activity size={19} color="#0284C7" />
+          <h3 style={{ color: '#0A345D', fontSize: '1.04rem', fontWeight: 700, margin: 0 }}>
+            Simulador Estudo de Caso 2: Distribuição de Erros MSE &amp; Escolha de τ
           </h3>
         </div>
         <div style={{ display: 'flex', gap: '6px' }}>
           <button
-            className={`btn-interactive ${threshold === naiveThreshold ? 'active' : ''}`}
-            onClick={() => setThreshold(naiveThreshold)}
+            className={`btn-interactive ${Math.abs(threshold - 0.0325) < 0.0003 ? 'active' : ''}`}
+            onClick={() => setThreshold(0.0325)}
           >
-            Threshold Treino (μ + 2σ = 0.0325)
+            Ingênuo μ+2σ (τ = 0.0325)
           </button>
           <button
-            className={`btn-interactive ${threshold === 0.0270 ? 'active' : ''}`}
-            onClick={() => setThreshold(0.0270)}
+            className={`btn-interactive ${Math.abs(threshold - 0.0265) < 0.0003 ? 'active' : ''}`}
+            onClick={() => setThreshold(0.0265)}
           >
-            Threshold Sensibilidade (Recall ≥ 95%)
+            Triagem Clínica (τ = 0.0265)
+          </button>
+          <button
+            className={`btn-interactive ${Math.abs(threshold - 0.0230) < 0.0003 ? 'active' : ''}`}
+            onClick={() => setThreshold(0.0230)}
+          >
+            Recall ≥ 95% (τ = 0.0230)
           </button>
         </div>
       </div>
 
-      <div className="interactive-body" style={{ flexDirection: 'column', gap: '16px', width: '100%' }}>
-        {/* Slider Controls */}
-        <div style={{ width: '100%', background: '#F8FAFC', padding: '14px 20px', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.9rem', fontWeight: 600 }}>
-            <span>Limiar de Corte (Threshold MSE): <strong style={{ color: '#0A345D', fontSize: '1.1rem' }}>{threshold.toFixed(4)}</strong></span>
-            <span>Amostras Teste: <strong style={{ color: '#1BB5D8' }}>500 Normais | 500 Anômalas</strong></span>
-          </div>
+      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1, gap: '10px' }}>
+        {/* Slider Bar */}
+        <div style={{ background: '#F8FAFC', padding: '8px 16px', borderRadius: '8px', border: '1px solid #CBD5E1', display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0A345D', whiteSpace: 'nowrap' }}>
+            Limiar τ = <strong style={{ fontFamily: 'var(--font-mono)', color: '#0284C7', fontSize: '1rem' }}>{threshold.toFixed(4)}</strong>
+          </span>
           <input
             type="range"
             min="0.0180"
-            max="0.0400"
+            max="0.0380"
             step="0.0005"
             value={threshold}
             onChange={(e) => setThreshold(parseFloat(e.target.value))}
-            style={{ width: '100%', accentColor: '#FF7043', cursor: 'pointer' }}
+            style={{ flex: 1, accentColor: '#0284C7', cursor: 'pointer' }}
           />
+          <span style={{ fontSize: '0.76rem', color: '#475569', fontWeight: 600, whiteSpace: 'nowrap' }}>
+            500 Normais (μ=0.0261) | 500 Parasitadas (μ=0.0308)
+          </span>
         </div>
 
-        {/* Live Metrics Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', width: '100%' }}>
-          <div style={{ background: '#F0F9FF', border: '1px solid #BAE6FD', padding: '10px', borderRadius: '8px', textAlign: 'center' }}>
-            <div style={{ fontSize: '0.75rem', color: '#0369A1', fontWeight: 600 }}>PRECISÃO (PRECISION)</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0A345D', margin: '2px 0' }}>{metrics.precision}</div>
-            <div style={{ fontSize: '0.7rem', color: '#64748B' }}>TP / (TP + FP)</div>
+        {/* Light-Theme Overlapping Density SVG */}
+        <svg viewBox="0 0 940 220" style={{ width: '100%', height: 'auto', maxHeight: '240px', background: '#FFFFFF', borderRadius: '10px', border: '1.5px solid #CBD5E1' }}>
+          {/* Grid */}
+          {[60, 105, 150].map((gy) => (
+            <line key={gy} x1={plotLeft} y1={gy} x2={plotRight} y2={gy} stroke="#F1F5F9" strokeWidth="1.2" />
+          ))}
+
+          {/* Shaded False Negatives (Parasitized < threshold) */}
+          <path d={buildCurvePath(0.0308, 0.0049, minX, threshold, true)} fill="#FECACA" opacity="0.7" />
+          {/* Shaded True Positives (Parasitized >= threshold) */}
+          <path d={buildCurvePath(0.0308, 0.0049, threshold, maxX, true)} fill="#DCFCE7" opacity="0.55" />
+          {/* Normal Curve Fill */}
+          <path d={buildCurvePath(0.0261, 0.0038, minX, maxX, true)} fill="#BAE6FD" opacity="0.4" />
+
+          {/* Curves Outlines */}
+          <path d={buildCurvePath(0.0261, 0.0038, minX, maxX, false)} fill="none" stroke="#0284C7" strokeWidth="2.8" />
+          <path d={buildCurvePath(0.0308, 0.0049, minX, maxX, false)} fill="none" stroke="#DC2626" strokeWidth="2.8" />
+
+          {/* Reference Naive Line mu + 2sigma */}
+          <line x1={naiveX} y1={plotTop} x2={naiveX} y2={plotBottom} stroke="#94A3B8" strokeWidth="1.8" strokeDasharray="4 3" />
+          <text x={naiveX + 5} y={plotTop + 12} fontSize="9.5" fontWeight="700" fill="#64748B">μ+2σ (0.0325)</text>
+
+          {/* Active Threshold Line */}
+          <line x1={threshX} y1={plotTop - 6} x2={threshX} y2={plotBottom} stroke="#6B21A8" strokeWidth="3" />
+          <rect x={threshX - 46} y={4} width="92" height="20" rx="10" fill="#FAF5FF" stroke="#9333EA" strokeWidth="1.5" />
+          <text x={threshX} y={17.5} textAnchor="middle" fontSize="10" fontFamily="Fira Code, monospace" fontWeight="800" fill="#6B21A8">
+            τ = {threshold.toFixed(4)}
+          </text>
+
+          {/* Axes & Ticks */}
+          <line x1={plotLeft} y1={plotBottom} x2={plotRight} y2={plotBottom} stroke="#475569" strokeWidth="1.6" />
+          {[0.015, 0.020, 0.025, 0.030, 0.035, 0.040, 0.045].map((tv) => (
+            <g key={tv}>
+              <line x1={toSvgX(tv)} y1={plotBottom} x2={toSvgX(tv)} y2={plotBottom + 5} stroke="#475569" />
+              <text x={toSvgX(tv)} y={plotBottom + 18} textAnchor="middle" fontSize="10" fontFamily="Fira Code, monospace" fill="#475569">
+                {tv.toFixed(3)}
+              </text>
+            </g>
+          ))}
+
+          {/* Legend inside SVG */}
+          <rect x="65" y="34" width="230" height="54" rx="8" fill="#FFFFFF" stroke="#CBD5E1" />
+          <line x1="78" y1="50" x2="100" y2="50" stroke="#0284C7" strokeWidth="3" />
+          <text x="108" y="54" fontSize="10.2" fontWeight="700" fill="#0369A1">Células Normais (μ = 0.0261)</text>
+          <line x1="78" y1="72" x2="100" y2="72" stroke="#DC2626" strokeWidth="3" />
+          <text x="108" y="76" fontSize="10.2" fontWeight="700" fill="#B91C1C">Parasitadas (μ = 0.0308)</text>
+
+          <rect x="685" y="34" width="198" height="36" rx="8" fill="#FEF2F2" stroke="#FCA5A5" />
+          <text x="784" y="56" textAnchor="middle" fontSize="10" fontWeight="800" fill="#B91C1C">
+            Área Rosa = Falsos Negativos ({fn})
+          </text>
+        </svg>
+
+        {/* Metrics Grid */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+          <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', padding: '8px 10px', borderRadius: '8px', textAlign: 'center' }}>
+            <div style={{ fontSize: '0.7rem', color: '#0369A1', fontWeight: 800 }}>PRECISÃO</div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#0A345D', fontFamily: 'var(--font-mono)' }}>{precisionVal.toFixed(2)}</div>
+            <div style={{ fontSize: '0.68rem', color: '#64748B' }}>TP={tp} | FP={fp}</div>
           </div>
 
-          <div style={{ background: parseFloat(metrics.recall) >= 0.90 ? '#F0FDF4' : '#FEF2F2', border: `1px solid ${parseFloat(metrics.recall) >= 0.90 ? '#BBF7D0' : '#FECACA'}`, padding: '10px', borderRadius: '8px', textAlign: 'center' }}>
-            <div style={{ fontSize: '0.75rem', color: parseFloat(metrics.recall) >= 0.90 ? '#15803D' : '#B91C1C', fontWeight: 600 }}>RECALL / SENSIBILIDADE</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: parseFloat(metrics.recall) >= 0.90 ? '#166534' : '#991B1B', margin: '2px 0' }}>{metrics.recall}</div>
-            <div style={{ fontSize: '0.7rem', color: '#64748B' }}>TP / 500 Anomalias</div>
+          <div style={{ background: recallVal >= 0.80 ? '#F0FDF4' : '#FFF7ED', border: `1.5px solid ${recallVal >= 0.80 ? '#86EFAC' : '#FB923C'}`, padding: '8px 10px', borderRadius: '8px', textAlign: 'center' }}>
+            <div style={{ fontSize: '0.7rem', color: recallVal >= 0.80 ? '#15803D' : '#C2410C', fontWeight: 800 }}>RECALL (SENSIBILIDADE)</div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: recallVal >= 0.80 ? '#166534' : '#B91C1C', fontFamily: 'var(--font-mono)' }}>{(recallVal * 100).toFixed(0)}%</div>
+            <div style={{ fontSize: '0.68rem', color: '#475569' }}>Detectou {tp}/500</div>
           </div>
 
-          <div style={{ background: '#FAF5FF', border: '1px solid #E9D5FF', padding: '10px', borderRadius: '8px', textAlign: 'center' }}>
-            <div style={{ fontSize: '0.75rem', color: '#6B21A8', fontWeight: 600 }}>F1-SCORE</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#581C87', margin: '2px 0' }}>{metrics.f1}</div>
-            <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Média Harmônica</div>
+          <div style={{ background: '#FAF5FF', border: '1px solid #E9D5FF', padding: '8px 10px', borderRadius: '8px', textAlign: 'center' }}>
+            <div style={{ fontSize: '0.7rem', color: '#6B21A8', fontWeight: 800 }}>F1-SCORE</div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#581C87', fontFamily: 'var(--font-mono)' }}>{f1Val.toFixed(2)}</div>
+            <div style={{ fontSize: '0.68rem', color: '#64748B' }}>Equilíbrio P / R</div>
           </div>
 
-          <div style={{ background: metrics.fn > 100 ? '#FFF7ED' : '#F0FDF4', border: `1px solid ${metrics.fn > 100 ? '#FFEDD5' : '#BBF7D0'}`, padding: '10px', borderRadius: '8px', textAlign: 'center' }}>
-            <div style={{ fontSize: '0.75rem', color: metrics.fn > 100 ? '#C2410C' : '#15803D', fontWeight: 600 }}>FALSOS NEGATIVOS</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: metrics.fn > 100 ? '#9A3412' : '#166534', margin: '2px 0' }}>{metrics.fn}</div>
-            <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Anomalias Perdidas</div>
+          <div style={{ background: fn > 100 ? '#FEF2F2' : '#F0FDF4', border: `1.5px solid ${fn > 100 ? '#FCA5A5' : '#86EFAC'}`, padding: '8px 10px', borderRadius: '8px', textAlign: 'center' }}>
+            <div style={{ fontSize: '0.7rem', color: fn > 100 ? '#B91C1C' : '#15803D', fontWeight: 800 }}>FALSOS NEGATIVOS</div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: fn > 100 ? '#DC2626' : '#166534', fontFamily: 'var(--font-mono)' }}>{fn}</div>
+            <div style={{ fontSize: '0.68rem', color: '#475569' }}>Infectadas perdidas</div>
           </div>
-        </div>
-
-        {/* Simulated Distribution Graphic Representation */}
-        <div style={{ width: '100%', background: '#061F38', borderRadius: '8px', padding: '14px', color: '#FFF', position: 'relative' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#64D9EF', marginBottom: '8px' }}>
-            <span>🟩 Distribuição Erro Normais (Média ~0.025)</span>
-            <span>🟥 Distribuição Erro Anomalias (Média ~0.031)</span>
-          </div>
-
-          {/* Simple Visual Distribution Bar */}
-          <div style={{ height: '36px', width: '100%', background: '#1E293B', borderRadius: '6px', position: 'relative', overflow: 'hidden' }}>
-            <div style={{ position: 'absolute', left: '10%', width: '45%', height: '100%', background: 'rgba(34,197,94,0.4)', borderRadius: '4px' }} />
-            <div style={{ position: 'absolute', left: '40%', width: '50%', height: '100%', background: 'rgba(239,68,68,0.4)', borderRadius: '4px' }} />
-            
-            {/* Threshold Vertical Line */}
-            <div
-              style={{
-                position: 'absolute',
-                left: `${((threshold - 0.018) / 0.022) * 100}%`,
-                top: 0,
-                width: '3px',
-                height: '100%',
-                background: '#FF7043',
-                boxShadow: '0 0 8px #FF7043',
-                transition: 'left 0.1s ease'
-              }}
-            />
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: '#94A3B8', marginTop: '6px' }}>
-            <span>0.0180 (Erro Baixo)</span>
-            <span>Limiar Atual: {threshold.toFixed(4)}</span>
-            <span>0.0400 (Erro Alto)</span>
-          </div>
-        </div>
-
-        {/* Pedagogical Takeaway */}
-        <div style={{ fontSize: '0.82rem', color: '#334155', background: '#F8FAFC', padding: '10px 14px', borderRadius: '6px', border: '1px solid #CBD5E1' }}>
-          💡 <strong>Lição Prática:</strong> Calcular $\mu + 2\sigma$ apenas no conjunto de treino normal ignora o erro real das anomalias. Ajustar o threshold em validação para garantir Sensibilidade/Recall alto ($\ge 95\%$) previne a perda crítica de anomalias na triagem!
         </div>
       </div>
     </div>

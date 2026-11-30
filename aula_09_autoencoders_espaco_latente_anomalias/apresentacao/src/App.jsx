@@ -5,7 +5,6 @@ import Footer from './components/Footer';
 import Controls from './components/Controls';
 import NotesDrawer from './components/NotesDrawer';
 import OverviewModal from './components/OverviewModal';
-import { getAssetUrl } from './utils/assetHelper';
 
 export default function App() {
   const getInitialSlideIndex = () => {
@@ -142,69 +141,6 @@ export default function App() {
           </div>
         );
 
-      case 'roadmap':
-        return (
-          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'flex-start', gap: '12px' }}>
-            {slideItem.visual && (
-              <div style={{ width: '100%' }}>
-                {slideItem.visual}
-              </div>
-            )}
-            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${slideItem.steps?.length || 5}, 1fr)`, gap: '12px' }}>
-              {slideItem.steps?.map((step, idx) => (
-                <div key={idx} className="content-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '14px 16px' }}>
-                  <div>
-                    <span className="card-header-badge" style={{ background: 'rgba(27,181,216,0.15)', color: '#0E7490' }}>
-                      Passo {step.num}
-                    </span>
-                    <h3 className="card-title" style={{ fontSize: '0.98rem', marginTop: '4px' }}>{step.title}</h3>
-                  </div>
-                  <p className="card-text" style={{ fontSize: '0.8rem', color: '#64748B', marginTop: '4px', lineHeight: '1.3' }}>{step.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-
-      case 'comparison':
-        return (
-          <div className="grid-2">
-            <div className="content-card" style={{ borderTop: '4px solid #FF7043', display: 'flex', flexDirection: 'column' }}>
-              <span className="card-header-badge" style={{ background: 'rgba(255,112,67,0.15)', color: '#D84315' }}>
-                {slideItem.cardLeft.badge}
-              </span>
-              <h3 className="card-title">{slideItem.cardLeft.title}</h3>
-              {slideItem.cardLeft.visual && (
-                <div style={{ margin: '8px 0' }}>
-                  {slideItem.cardLeft.visual}
-                </div>
-              )}
-              <ul className="styled-list">
-                {slideItem.cardLeft.bullets?.map((b, idx) => (
-                  <li key={idx}>{b}</li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="content-card" style={{ borderTop: '4px solid #7CB342', display: 'flex', flexDirection: 'column' }}>
-              <span className="card-header-badge" style={{ background: 'rgba(124,179,66,0.15)', color: '#2E7D32' }}>
-                {slideItem.cardRight.badge}
-              </span>
-              <h3 className="card-title">{slideItem.cardRight.title}</h3>
-              {slideItem.cardRight.visual && (
-                <div style={{ margin: '8px 0' }}>
-                  {slideItem.cardRight.visual}
-                </div>
-              )}
-              <ul className="styled-list">
-                {slideItem.cardRight.bullets?.map((b, idx) => (
-                  <li key={idx}>{b}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        );
-
       case 'custom':
         return (
           <div style={{ height: '100%', width: '100%' }}>
@@ -228,11 +164,11 @@ export default function App() {
         {slidesData.map((slideItem, index) => (
           <div key={slideItem.id || index} className="print-slide-page">
             <div className="slide-viewport">
-              <Header 
-                title={slideItem.type !== 'title' ? slideItem.title : undefined} 
-                subtitle={slideItem.type !== 'title' ? slideItem.subtitle : undefined} 
+              <Header
+                title={slideItem.type !== 'title' ? slideItem.title : undefined}
+                subtitle={slideItem.type !== 'title' ? slideItem.subtitle : undefined}
               />
-              
+
               <main className="slide-body">
                 {renderSlideContentFor(slideItem)}
               </main>
@@ -251,11 +187,11 @@ export default function App() {
   return (
     <div ref={containerRef} className={`app-container ${isFullscreen ? 'is-fullscreen' : ''}`}>
       <div className="slide-viewport">
-        <Header 
-          title={slide?.type !== 'title' ? slide?.title : undefined} 
-          subtitle={slide?.type !== 'title' ? slide?.subtitle : undefined} 
+        <Header
+          title={slide?.type !== 'title' ? slide?.title : undefined}
+          subtitle={slide?.type !== 'title' ? slide?.subtitle : undefined}
         />
-        
+
         <main className="slide-body">
           {renderSlideContentFor(slide)}
         </main>

@@ -1,194 +1,119 @@
 import React from 'react';
-import { Image as ImageIcon, CheckCircle2 } from 'lucide-react';
+import MathView from '../MathView';
 
-export const AutoencoderTripartiteFunnel = () => {
+export function AutoencoderTripartiteFunnel() {
   return (
-    <div style={{
-      background: 'linear-gradient(135deg, #061F38 0%, #0A345D 100%)',
-      borderRadius: '10px',
-      padding: '12px 18px',
-      boxShadow: '0 6px 18px rgba(6, 31, 56, 0.25)',
-      border: '1px solid rgba(100, 217, 239, 0.25)',
-      color: '#FFFFFF',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '8px'
-    }}>
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        position: 'relative',
-        minHeight: '110px'
-      }}>
-        {/* Step 1: Input X */}
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '4px',
-          width: '125px',
-          zIndex: 2
-        }}>
-          <div style={{
-            background: 'rgba(255, 255, 255, 0.08)',
-            border: '2px solid #64D9EF',
-            borderRadius: '8px',
-            padding: '10px 8px',
-            textAlign: 'center',
-            width: '100%',
-            boxShadow: '0 0 12px rgba(100, 217, 239, 0.2)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            alignItems: 'center',
-            minHeight: '100px'
-          }}>
-            <div style={{ fontSize: '0.65rem', color: '#64D9EF', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              Etapa 1
-            </div>
-            <div style={{ fontSize: '0.92rem', fontWeight: '800', color: '#FFF', margin: '4px 0 2px 0', display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <ImageIcon size={16} color="#64D9EF" />
-              Input X
-            </div>
-            <div style={{ fontSize: '0.68rem', color: '#94A3B8', fontFamily: 'Fira Code, monospace', fontWeight: '500' }}>
-              1x64x64
-            </div>
-            <div style={{ fontSize: '0.62rem', color: '#64D9EF', marginTop: '1px' }}>
-              (4.096 px)
-            </div>
-          </div>
+    <div className="visual-step-container">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #E2E8F0', paddingBottom: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <span className="badge-tag badge-purple">Geometria em Ampulheta</span>
+          <h3 style={{ margin: 0, color: '#0A345D', fontSize: '1.08rem' }}>
+            Fluxo de Tensores: Compressão Espacial → Gargalo Latente → Reconstrução
+          </h3>
         </div>
-
-        {/* SVG Funnel Banner (Steps 2, 3, 4) */}
-        <div style={{ flex: 1, margin: '0 10px', height: '110px', position: 'relative' }}>
-          <svg width="100%" height="110" viewBox="0 0 520 110" preserveAspectRatio="xMidYMid meet" style={{ overflow: 'visible' }}>
-            <defs>
-              {/* Encoder Gradient */}
-              <linearGradient id="triEncoderGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#1BB5D8" stopOpacity="0.85" />
-                <stop offset="100%" stopColor="#0E4E8A" stopOpacity="0.95" />
-              </linearGradient>
-              {/* Bottleneck Gradient */}
-              <linearGradient id="triBottleneckGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#AB47BC" />
-                <stop offset="100%" stopColor="#7B1FA2" />
-              </linearGradient>
-              {/* Decoder Gradient */}
-              <linearGradient id="triDecoderGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#0E4E8A" stopOpacity="0.95" />
-                <stop offset="100%" stopColor="#7CB342" stopOpacity="0.85" />
-              </linearGradient>
-              <filter id="glowBottleneck" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="3" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
-            </defs>
-
-            {/* Stage 2: Encoder Funnel */}
-            <polygon points="10,6  190,30  190,80  10,104" fill="url(#triEncoderGrad)" rx="4" />
-            <text x="100" y="50" fill="#FFFFFF" fontSize="12" fontWeight="bold" textAnchor="middle">
-              2. ENCODER
-            </text>
-            <text x="100" y="65" fill="#64D9EF" fontSize="9" textAnchor="middle" fontFamily="Fira Code, monospace">
-              Conv2d + Downsampling
-            </text>
-
-            {/* Connection Line 1 */}
-            <line x1="190" y1="55" x2="208" y2="55" stroke="#64D9EF" strokeWidth="2" strokeDasharray="3 3" />
-
-            {/* Stage 3: Bottleneck Z */}
-            <rect x="210" y="24" width="100" height="62" rx="8" fill="url(#triBottleneckGrad)" stroke="#E1BEE7" strokeWidth="1.5" filter="url(#glowBottleneck)" />
-            <text x="260" y="47" fill="#FFFFFF" fontSize="11" fontWeight="bold" textAnchor="middle">
-              3. BOTTLENECK
-            </text>
-            <text x="260" y="60" fill="#F3E5F5" fontSize="10" fontWeight="bold" textAnchor="middle" fontFamily="Fira Code, monospace">
-              Vetor Z = 32
-            </text>
-            <text x="260" y="72" fill="#E1BEE7" fontSize="8" textAnchor="middle">
-              (Gargalo Latente)
-            </text>
-
-            {/* Connection Line 2 */}
-            <line x1="310" y1="55" x2="328" y2="55" stroke="#AED581" strokeWidth="2" strokeDasharray="3 3" />
-
-            {/* Stage 4: Decoder Funnel */}
-            <polygon points="330,30  510,6  510,104  330,80" fill="url(#triDecoderGrad)" />
-            <text x="420" y="50" fill="#FFFFFF" fontSize="12" fontWeight="bold" textAnchor="middle">
-              4. DECODER
-            </text>
-            <text x="420" y="65" fill="#AED581" fontSize="9" textAnchor="middle" fontFamily="Fira Code, monospace">
-              ConvTranspose / Upsample
-            </text>
-          </svg>
-        </div>
-
-        {/* Step 5: Output X_hat */}
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '4px',
-          width: '125px',
-          zIndex: 2
-        }}>
-          <div style={{
-            background: 'rgba(124, 179, 66, 0.15)',
-            border: '2px solid #7CB342',
-            borderRadius: '8px',
-            padding: '10px 8px',
-            textAlign: 'center',
-            width: '100%',
-            boxShadow: '0 0 12px rgba(124, 179, 66, 0.2)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            alignItems: 'center',
-            minHeight: '100px'
-          }}>
-            <div style={{ fontSize: '0.65rem', color: '#AED581', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              Etapa 5
-            </div>
-            <div style={{ fontSize: '0.92rem', fontWeight: '800', color: '#FFF', margin: '4px 0 2px 0', display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <CheckCircle2 size={16} color="#7CB342" />
-              Output X̂
-            </div>
-            <div style={{ fontSize: '0.68rem', color: '#C8E6C9', fontFamily: 'Fira Code, monospace', fontWeight: '500' }}>
-              1x64x64
-            </div>
-            <div style={{ fontSize: '0.62rem', color: '#AED581', marginTop: '1px' }}>
-              (Reconstruído)
-            </div>
-          </div>
-        </div>
+        <span className="badge-tag badge-cyan">Compressão 128 : 1</span>
       </div>
 
-      {/* MSE Loss Comparison Badge Bar */}
-      <div style={{
-        background: 'rgba(255, 255, 255, 0.05)',
-        borderRadius: '6px',
-        padding: '5px 14px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
-        fontSize: '0.74rem'
-      }}>
-        <span style={{ color: '#E2E8F0' }}>
-          Função Objetivo: <strong style={{ color: '#64D9EF' }}>Loss(X, X̂) = ||X - X̂||²</strong> (MSE Pixel a Pixel)
-        </span>
-        <span style={{
-          background: 'rgba(124, 179, 66, 0.25)',
-          color: '#AED581',
-          padding: '2px 10px',
-          borderRadius: '10px',
-          fontWeight: '700',
-          fontSize: '0.68rem',
-          border: '1px solid rgba(124, 179, 66, 0.35)'
-        }}>
-          Taxa de Compressão: 4096 ➔ 32 (128 : 1)
-        </span>
+      {/* Main Hourglass SVG (100% Light Theme) */}
+      <svg viewBox="0 0 980 330" style={{ width: '100%', height: 'auto', maxHeight: '360px', display: 'block', margin: '0 auto' }}>
+        <defs>
+          <marker id="triArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+          </marker>
+        </defs>
+
+        {/* Zone Backgrounds */}
+        <rect x="14" y="12" width="388" height="248" rx="12" fill="#EFF6FF" stroke="#BFDBFE" strokeWidth="1.5" />
+        <text x="208" y="34" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#0369A1">
+          1. ENCODER f_θ(X) — COMPRESSÃO PROGRESSIVA
+        </text>
+
+        <rect x="416" y="12" width="148" height="248" rx="12" fill="#FAF5FF" stroke="#D8B4FE" strokeWidth="2" />
+        <text x="490" y="34" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#7E22CE">
+          2. BOTTLENECK
+        </text>
+
+        <rect x="578" y="12" width="388" height="248" rx="12" fill="#F0FDF4" stroke="#BBF7D0" strokeWidth="1.5" />
+        <text x="772" y="34" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#15803D">
+          3. DECODER g_φ(Z) — EXPANSÃO ESPACIAL
+        </text>
+
+        {/* Tensor 1: Input 1x64x64 */}
+        <rect x="34" y="54" width="84" height="162" rx="8" fill="#FFFFFF" stroke="#0284C7" strokeWidth="2.2" />
+        <circle cx="76" cy="126" r="24" fill="#E0F2FE" stroke="#0284C7" strokeWidth="2.5" />
+        <text x="76" y="131" textAnchor="middle" fontSize="14" fontWeight="800" fill="#0A345D">X</text>
+        <text x="76" y="190" textAnchor="middle" fontSize="10" fontFamily="Fira Code, monospace" fontWeight="700" fill="#0369A1">1×64×64</text>
+        <text x="76" y="206" textAnchor="middle" fontSize="9.5" fill="#475569">4.096 px</text>
+
+        <line x1="122" y1="135" x2="152" y2="135" stroke="#475569" strokeWidth="2" markerEnd="url(#triArr)" />
+
+        {/* Tensor 2: Conv Block 1 -> 16x32x32 */}
+        <rect x="158" y="72" width="90" height="126" rx="8" fill="#DBEAFE" stroke="#2563EB" strokeWidth="1.8" />
+        <text x="203" y="122" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#1E3A8A">Conv2d + ReLU</text>
+        <text x="203" y="139" textAnchor="middle" fontSize="9.5" fill="#1D4ED8">+ MaxPool2d(2)</text>
+        <text x="203" y="176" textAnchor="middle" fontSize="10" fontFamily="Fira Code, monospace" fontWeight="700" fill="#1E40AF">16×32×32</text>
+
+        <line x1="252" y1="135" x2="282" y2="135" stroke="#475569" strokeWidth="2" markerEnd="url(#triArr)" />
+
+        {/* Tensor 3: Conv Block 2 -> 32x8x8 + Linear */}
+        <rect x="288" y="88" width="98" height="94" rx="8" fill="#BAE6FD" stroke="#0284C7" strokeWidth="1.8" />
+        <text x="337" y="125" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#0C4A6E">Conv2d + Pool</text>
+        <text x="337" y="142" textAnchor="middle" fontSize="9.5" fill="#0369A1">+ Flatten/Linear</text>
+        <text x="337" y="168" textAnchor="middle" fontSize="9.5" fontFamily="Fira Code, monospace" fontWeight="700" fill="#0A345D">→ 32 dims</text>
+
+        <line x1="390" y1="135" x2="430" y2="135" stroke="#475569" strokeWidth="2" markerEnd="url(#triArr)" />
+
+        {/* Bottleneck Z = 32 */}
+        <rect x="436" y="96" width="108" height="78" rx="10" fill="#F3E8FF" stroke="#9333EA" strokeWidth="2.5" />
+        <text x="490" y="124" textAnchor="middle" fontSize="13" fontWeight="800" fill="#6B21A8">Vetor Z</text>
+        <text x="490" y="144" textAnchor="middle" fontSize="11" fontFamily="Fira Code, monospace" fontWeight="700" fill="#7E22CE">Dim(Z) = 32</text>
+        <text x="490" y="162" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#581C87">Essência Pura</text>
+        <text x="490" y="236" textAnchor="middle" fontSize="10" fontWeight="700" fill="#6B21A8">Dim(Z) ≪ Dim(X)</text>
+
+        <line x1="548" y1="135" x2="588" y2="135" stroke="#475569" strokeWidth="2" markerEnd="url(#triArr)" />
+
+        {/* Tensor 4: Linear + Unflatten */}
+        <rect x="594" y="88" width="98" height="94" rx="8" fill="#DCFCE7" stroke="#16A34A" strokeWidth="1.8" />
+        <text x="643" y="125" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#14532D">Linear + ReLU</text>
+        <text x="643" y="142" textAnchor="middle" fontSize="9.5" fill="#15803D">+ Unflatten 2D</text>
+        <text x="643" y="168" textAnchor="middle" fontSize="9.5" fontFamily="Fira Code, monospace" fontWeight="700" fill="#166534">32×8×8</text>
+
+        <line x1="696" y1="135" x2="726" y2="135" stroke="#475569" strokeWidth="2" markerEnd="url(#triArr)" />
+
+        {/* Tensor 5: ConvTranspose2d */}
+        <rect x="732" y="72" width="96" height="126" rx="8" fill="#BBF7D0" stroke="#16A34A" strokeWidth="1.8" />
+        <text x="780" y="122" textAnchor="middle" fontSize="10" fontWeight="800" fill="#14532D">ConvTranspose2d</text>
+        <text x="780" y="139" textAnchor="middle" fontSize="9.5" fill="#15803D">stride=2 (×2 res)</text>
+        <text x="780" y="176" textAnchor="middle" fontSize="10" fontFamily="Fira Code, monospace" fontWeight="700" fill="#166534">16×32×32</text>
+
+        <line x1="832" y1="135" x2="858" y2="135" stroke="#475569" strokeWidth="2" markerEnd="url(#triArr)" />
+
+        {/* Tensor 6: Output 1x64x64 */}
+        <rect x="862" y="54" width="88" height="162" rx="8" fill="#FFFFFF" stroke="#16A34A" strokeWidth="2.2" />
+        <circle cx="906" cy="126" r="24" fill="#DCFCE7" stroke="#16A34A" strokeWidth="2.5" />
+        <text x="906" y="131" textAnchor="middle" fontSize="14" fontWeight="800" fill="#14532D">X̂</text>
+        <text x="906" y="190" textAnchor="middle" fontSize="10" fontFamily="Fira Code, monospace" fontWeight="700" fill="#15803D">1×64×64</text>
+        <text x="906" y="206" textAnchor="middle" fontSize="9.5" fill="#475569">Sigmoid [0,1]</text>
+
+        {/* Bottom Formula Strip */}
+        <rect x="14" y="274" width="952" height="46" rx="10" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.5" />
+        <text x="235" y="302" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#0369A1">
+          Codificação: Z = Encoder(X)
+        </text>
+        <text x="495" y="302" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#6B21A8">
+          Taxa = 4.096 / 32 = 128× menor
+        </text>
+        <text x="770" y="302" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#15803D">
+          Decodificação: X̂ = Decoder(Z)
+        </text>
+      </svg>
+
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '14px' }} className="visual-caption">
+        <span>Restrição obrigatória de gargalo:</span>
+        <MathView math="\text{Dim}(Z) \ll \text{Dim}(X) \implies \text{força descarte de ruído e extração semântica}" />
       </div>
     </div>
   );
-};
+}
+
+export default AutoencoderTripartiteFunnel;

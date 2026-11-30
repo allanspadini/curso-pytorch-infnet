@@ -6,7 +6,7 @@ export default function NotesDrawer({ notes, currentSlideTitle, onClose }) {
     <div className="notes-drawer">
       <div className="notes-header">
         <div>{currentSlideTitle}</div>
-        <button onClick={onClose} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer' }}>
+        <button onClick={onClose} style={{ background: 'none', border: 'none', color: '#0A345D', cursor: 'pointer' }}>
           <X size={18} />
         </button>
       </div>

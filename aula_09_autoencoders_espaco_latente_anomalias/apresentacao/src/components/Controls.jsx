@@ -16,9 +16,9 @@ export default function Controls({ currentSlide, totalSlides, onPrev, onNext, is
         <ChevronRight size={18} />
       </button>
 
-      <div style={{ width: '1px', height: '16px', background: 'rgba(255,255,255,0.2)' }} />
+      <div style={{ width: '1px', height: '16px', background: '#CBD5E1' }} />
 
-      <button className="ctrl-btn" onClick={onToggleAutoplay} title={isAutoplay ? "Pausar Autoplay" : "Iniciar Autoplay"}>
+      <button className="ctrl-btn" onClick={onToggleAutoplay} title={isAutoplay ? 'Pausar Autoplay' : 'Iniciar Autoplay'}>
         {isAutoplay ? <Pause size={16} /> : <Play size={16} />}
       </button>
 

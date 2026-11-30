@@ -1,4 +1,4 @@
-# Plano de Aula - Aula 08: Autoencoders Convolucionais, Espaço Latente e Detecção de Anomalias
+# Plano de Aula - Aula 09: Autoencoders Convolucionais, Espaço Latente e Detecção de Anomalias
 
 **Tema**: Aprendizado de representações auto-supervisionado, arquitetura tripartida (Encoder, Bottleneck, Decoder), Convoluções Transpostas (`nn.ConvTranspose2d`), visualização do espaço latente com PCA e t-SNE, formulação da detecção de anomalias por erro de reconstrução MSE e crítica rigorosa aos limiares de decisão ($\mu + 2\sigma$ vs curvas ROC/PR).  
 **Duração da Aula Síncrona**: 1h30 (90 minutos)  
@@ -49,12 +49,12 @@ Ao final desta aula, o aluno será capaz de:
    - O erro da regra empírica $\mu + 2\sigma$: por que ela ignora o trade-off de falsos negativos.
    - Curvas ROC e Precision-Recall aplicadas ao erro de reconstrução.
    - Resolução guiada dos 4 problemas do Estudo de Caso 2.
-   - Síntese pedagógica e transição para Avaliação e Métricas Clínicas (Aula 09).
+   - Síntese pedagógica e transição para Avaliação e Métricas Clínicas (Aula 10).
 
 ---
 
 ## 🛠️ Recursos Didáticos & Tecnologias
-- **Apresentação Interativa em React + Vite (`apresentacao/`):** 18 slides visuais com funis de compressão e simuladores de threshold.
+- **Apresentação Interativa em React + Vite (`apresentacao/`):** 14 slides visuais em tema claro com funis de compressão, diagramas SVG e simuladores de threshold.
 - **Simuladores Interativos:**
   1. *LatentBottleneckSimulator*: Ajuste interativo da dimensão latente $Z$, cálculo da razão de compressão e impacto na fidelidade visual.
   2. *AutoencoderTripartiteFunnel*: Visualização esquemática da compressão e expansão com contagem de neurônios.

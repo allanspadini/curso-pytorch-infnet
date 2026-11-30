@@ -1,21 +1,39 @@
 import React from 'react';
+import { getAssetUrl } from '../utils/assetHelper';
 
-export default function Header({ title, subtitle }) {
+export default function Header({ title, subtitle, showLogo = true }) {
   return (
-    <header style={{ position: 'relative', width: '100%', height: '60px' }}>
-      <svg className="odp-header-wave" viewBox="0 0 1366 65" fill="none" preserveAspectRatio="none">
-        <path d="M0 0H1366V45C1200 60 1000 35 800 50C600 65 400 40 0 55V0Z" fill="#1BB5D8" fillOpacity="0.15" />
-        <path d="M0 0H1366V35C1150 50 950 25 750 40C550 55 350 30 0 45V0Z" fill="#0A345D" fillOpacity="0.08" />
+    <>
+      <svg className="odp-header-wave" viewBox="0 0 1366 70" preserveAspectRatio="none" fill="none">
+        <path
+          d="M0 0 H1366 V35 Q1100 65 800 35 Q500 5 200 45 Q100 55 0 35 Z"
+          fill="url(#wave-gradient)"
+          opacity="0.85"
+        />
+        <defs>
+          <linearGradient id="wave-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#1BB5D8" stopOpacity="0.4" />
+            <stop offset="50%" stopColor="#64D9EF" stopOpacity="0.8" />
+            <stop offset="100%" stopColor="#1BB5D8" stopOpacity="0.9" />
+          </linearGradient>
+        </defs>
       </svg>
-      
+
+      {showLogo && (
+        <img
+          src={getAssetUrl('/infnet_logo.png')}
+          alt="Instituto Infnet 1994"
+          className="odp-logo"
+          onError={(e) => { e.target.style.display = 'none'; }}
+        />
+      )}
+
       {title && (
         <div className="slide-title-header">
           <h2>{title}</h2>
           {subtitle && <div className="subtitle">{subtitle}</div>}
         </div>
       )}
-
-      <img src="/infnet_logo.png" alt="Infnet" className="odp-logo" onError={(e) => { e.target.style.display = 'none'; }} />
-    </header>
+    </>
   );
 }
