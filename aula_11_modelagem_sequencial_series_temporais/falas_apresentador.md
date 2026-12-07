@@ -1,5 +1,5 @@
-# Roteiro de Narração do Apresentador — Aula 10
-## Modelagem de Dados Sequenciais, Séries Temporais e Redes Recorrentes (RNNs)
+# Roteiro de Narração do Apresentador — Aula 11
+## Modelagem de Dados Sequenciais & Redes Recorrentes (RNNs)
 
 **Duração da Aula Síncrona**: 1h30 (90 minutos)  
 **Modalidade**: Graduação EAD (Faculdade Infnet)  
@@ -7,123 +7,166 @@
 
 ---
 
-### Slide 1: Título & Abertura
-> "Olá a todos e sejam muito bem-vindos à nossa décima aula de Redes Neurais Profundas!
+### Slide 1: Modelagem de Dados Sequenciais & Redes Recorrentes (RNNs)
+> "Olá a todos e sejam muito bem-vindos à nossa décima primeira aula de Redes Neurais Profundas!
 >
-> Hoje iniciamos nosso módulo final: a modelagem de dados sequenciais e temporais.
+> Até a Aula 10, trabalhamos com dados tabulares e imagens sob uma premissa silenciosa: cada linha ou fotografia era independente das demais. Mas no mundo real — demanda de passageiros aéreos, consumo de energia elétrica, sinais vitais em UTIs, cotações financeiras e linguagem natural — a ordem dos eventos carrega toda a física do problema!
 >
-> Até agora, trabalhamos com dados tabulares e imagens sob a premissa de que cada amostra é independente das outras. Mas no mundo real — cotações financeiras, demanda de vendas, sinais de sensores médicos, áudio e linguagem natural —, a ordem temporal é tudo!
+> Hoje iniciamos a frente de modelagem sequencial — base direta da Opção LSTM/GRU do Projeto 2 e ponte para o Estudo de Caso 3 na Aula 12. Vamos entender visualmente por que a hipótese I.I.D. falha no tempo, dominar o algoritmo de Janelamento Deslizante sem vazamento temporal, construir tensores 3D no PyTorch com batch_first=True, dissecar o estado oculto da Vanilla RNN (nn.RNN) e demonstrar matematicamente por que o Backpropagation Through Time sofre com desaparecimento e explosão de gradientes. Vamos direto ao primeiro conceito!"
+
+---
+
+### Slide 2: A Quebra da Hipótese I.I.D. e o Vazamento Temporal
+> "Observem os dois cenários lado a lado na tela.
 >
-> Veremos por que a hipótese estatística I.I.D. falha em séries temporais, aprenderemos o algoritmo de janelamento deslizante para transformar sequências em pares supervisionados sem vazamento de dados, dominaremos a convenção de tensores 3D no PyTorch e exploraremos a anatomia da Rede Neural Recorrente Básica (Vanilla RNN), seu estado oculto $h_t$ e por que ela sofre terrivelmente com o desaparecimento do gradiente ao longo do tempo. Vamos começar!"
+> À esquerda temos o mundo das Aulas 01 a 10: dados tabulares e visão computacional obedecem à hipótese I.I.D. — variáveis Independentes e Identicamente Distribuídas. A foto de um gato avaliada agora não depende da foto de um cachorro avaliada antes. Por isso, usar shuffle=True e sortear 80% de treino aleatório é ótimo: evita vieses de ordenação do arquivo sem vazar nada.
+>
+> À direita entramos nas séries temporais: aqui existe forte autocorrelação! O número de passageiros ou a temperatura no instante t depende diretamente de t-1, t-2 e t-12. Se você aplicar um train_test_split aleatório ou embaralhar a série bruta antes de separar treino e teste, a rede vai ver o valor de quarta-feira e sexta-feira no treino e depois será "testada" para adivinhar a quinta-feira! Isso é Data Leakage temporal grave.
+>
+> A regra de ouro está na barra verde inferior: a partição em séries temporais é SEMPRE estritamente cronológica — primeiros 70% dos meses para Treino, 15% seguintes para Validação e 15% finais para Teste —, ajustando o MinMaxScaler.fit() exclusivamente sobre o passado de treino!"
 
 ---
 
-### Slide 2: Apresentação do Professor
-> "Meu nome é Allan Spadini. Modelar o tempo é um dos maiores desafios matemáticos da computação. Hoje construiremos a base sólida para entender como redes neurais processam a dimensão temporal."
+### Slide 3: Por Que MLPs e Regressões Simples Falham em Sequências?
+> "Uma pergunta natural surge logo em seguida: se eu já recortei uma janela passada de 7 dias, por que não passo esses 7 números direto em uma MLP comum com nn.Linear(7, H)?
+>
+> O diagrama mostra os dois gargalos fatais dessa ideia:
+> 1. No cartão laranja à esquerda, vemos a Rigidez Dimensional: uma camada nn.Linear(7, H) exige exatamente 7 entradas fixas. Se na produção quisermos avaliar 8 dias ou uma sequência de comprimento variável, a matriz quebra com erro de shape! Além disso, cada posição temporal (x_1, x_2, ..., x_7) recebe um peso isolado (w_1 a w_7) que não conversa com os vizinhos, explodindo parâmetros quando esticamos janelas longas multivariadas.
+> 2. No cartão lilás à direita, vemos a Cegueira ao Deslocamento Temporal: reparem na Série A (com pico no instante t=2, ativando o peso w_2) e na Série B (exatamente o mesmo pico deslocado para t=5, caindo no peso w_5). Para a MLP, são dois eventos totalmente estranhos — ela teria que reaprender o padrão do zero em cada posição do calendário!
+>
+> Assim como imagens pediram filtros espaciais compartilhados na CNN, sequências pedem pesos compartilhados no tempo somados a um vetor de memória contínua: o estado oculto h_t."
 
 ---
 
-### Slide 3: Roteiro & Objetivos da Aula
-> "Nosso roteiro de 90 minutos cobrirá:
-> Primeiro, a quebra da independência amostral em séries temporais.
-> Segundo, a conversão de séries contínuas em tensores pelo algoritmo de Janelamento Deslizante.
-> Terceiro, a manipulação de tensores tridimensionais no PyTorch.
-> Quarto, a mecânica matemática do estado oculto da Vanilla RNN.
-> E quinto, o algoritmo BPTT e a demonstração da causa do desaparecimento do gradiente."
+### Slide 4: O Algoritmo de Janelamento Deslizante (Sliding Window)
+> "Como transformamos uma coluna única de números — como os 144 meses de passageiros do dataset AirPassengers — em entradas X e alvos y para treinamento supervisionado? Usando o algoritmo de Janelamento Deslizante (Sliding Window)!
+>
+> Vejam a fórmula em destaque no topo: fixamos um tamanho de janela histórica w (chamado de Lookback). Para prever o instante t, empacotamos os w valores imediatamente anteriores [x_{t-w}, ..., x_{t-1}] como vetor de entrada X_t, e definimos o próprio x_t como alvo escalar y_t!
+>
+> Acompanhem as três janelas ilustradas na matriz abaixo (usando w = 4 para visualização direta):
+> - Na Janela #1, lemos Jan, Fev, Mar e Abr [112, 118, 132, 129] em azul para prever Maio (y = 121, em verde).
+> - Deslizamos o marcador um mês para a direita (stride = 1): na Janela #2, Maio entra no final da janela azul [118, 132, 129, 121] e Junho vira o novo alvo (y = 135).
+> - Na Janela #3, lemos de Março a Junho para prever Julho (y = 148).
+>
+> No nosso notebook prático com AirPassengers (N = 144 meses), usamos w = 12 meses para cobrir um ciclo sazonal anual inteiro, gerando N - w = 132 pares cronológicos!"
 
 ---
 
-### Slide 4: A Falência da Hipótese I.I.D.
-> "Em estatística, I.I.D. significa variáveis Independentes e Identicamente Distribuídas.
-> Em séries temporais, isso é falso! A temperatura de hoje está altamente correlacionada com a de ontem. Se você usar `shuffle=True` em uma série temporal, você estará usando o futuro para prever o passado — o vazamento temporal mais grave da IA."
+### Slide 5: Simulador Interativo: Lookback, Sazonalidade & Previsão
+> "Vamos testar essa dinâmica ao vivo no simulador!
+>
+> Esta série reproduz o comportamento clássico do dataset AirPassengers do nosso notebook: uma tendência de crescimento contínuo combinada com ondas sazonais de férias a cada 12 meses, avaliada pelas três métricas oficiais de negócio — WAPE, MAE e RMSE.
+>
+> Façam três experimentos rápidos com a turma:
+> 1. Cliquem no modelo 'Linear' ou 'Média': reparem como a Regressão Linear captura apenas a rampa reta de crescimento, errando feio todos os picos de alta temporada e derrubando o WAPE!
+> 2. Voltem para 'nn.RNN' com Lookback w = 12 meses: a faixa azul sombreada cobre um ano completo de contexto, permitindo que a rede recorrente acompanhe tanto a inclinação quanto os picos sazonais futuros em laranja!
+> 3. Agora reduzam o slider de Lookback para w = 4 ou w = 6 meses: como a janela azul fica curta demais para enxergar o verão do ano anterior, a precisão da previsão sazonal degrada imediatamente. Escolher w alinhado ao ciclo físico do domínio é metade do sucesso em séries temporais!"
 
 ---
 
-### Slide 5: Por Que MLPs Falham em Sequências?
-> "Uma MLP padrão é rígida: seus pesos são estáticos e fixos para cada entrada.
-> Se você passar uma janela de 10 dias, a rede aprende pesos separados para o dia 1, dia 2, até dia 10. Se o mesmo padrão acontecer deslocado por dois dias, a MLP não percebe a semelhança! Precisamos de modelos que compreendam a passagem do tempo."
+### Slide 6: A Convenção de Tensores 3D no PyTorch (batch_first=True)
+> "Chegamos a um dos slides mais importantes para não sofrer com erros de dimensão no código do Projeto 2!
+>
+> À esquerda vemos o cubo isométrico de entrada das camadas recorrentes do PyTorch (nn.RNN, nn.LSTM e nn.GRU) quando ativamos batch_first=True: todo lote X DEVE ser um tensor 3D com shape (Batch, Seq_Len, Features):
+> - Dimensão 0 (Batch B): quantas janelas independentes processamos em paralelo na GPU (ex: 32);
+> - Dimensão 1 (Seq_Len L): quantos passos de tempo tem cada janela (ex: 12 meses);
+> - Dimensão 2 (Features F): quantas variáveis medimos em cada instante. No AirPassengers medimos apenas 1 variável (passageiros), logo precisamos fazer X.unsqueeze(-1) para sair de (32, 12) para (32, 12, 1)!
+>
+> Agora olhem o painel direito: toda chamada output, h_n = self.rnn(x) devolve DOIS tensores:
+> 1. output tem shape (B, L, H) — ex: (32, 12, 32) — guardando os estados ocultos intermediários de TODOS os 12 meses;
+> 2. h_n tem shape (num_layers, B, H) — ex: (1, 32, 32) — guardando apenas o estado consolidado após o último passo t = L.
+>
+> Para previsão do próximo passo (Many-to-One), pegamos o último instante com output[:, -1, :] (que tem shape 32 por 32) e entregamos para nn.Linear(32, 1) gerar a predição final!"
 
 ---
 
-### Slide 6: Simulador Interativo: Janelamento Deslizante
-> "Usem o simulador na tela.
-> Vocês podem alterar o tamanho da janela de lookback (ex: 4 passos) e ver a janela amarela deslizando pela série histórica.
-> Os pontos dentro da janela formam o vetor de entrada $X$, e o ponto imediatamente seguinte é o alvo $y$ que a rede deve prever!"
+### Slide 7: Anatomia e Equação Central da Vanilla RNN (nn.RNN)
+> "Vamos abrir a caixa-preta da célula nn.RNN e enxergar exatamente o que acontece dentro dela a cada passo t!
+>
+> Acompanhem a equação no topo e o diagrama colorido abaixo:
+> No instante t, duas informações entram simultaneamente na célula azul:
+> 1. Por baixo (em ciano) chega a observação atual x_t, multiplicada pela matriz de pesos de entrada W_{ih};
+> 2. Pela esquerda (em roxo) chega o vetor de estado oculto h_{t-1} — a memória resumida que veio do instante anterior —, multiplicado pela matriz recorrente quadrada W_{hh}.
+>
+> Somamos as duas contribuições junto com os vieses no nó Sigma e passamos o resultado pela função tangente hiperbólica tanh(z), que achata suavemente qualquer valor para o intervalo limitado entre -1 e +1. Essa compressão é essencial na Vanilla RNN: sem ela, multiplicar somas repetidas por dezenas de passos explodiria as ativações já no forward pass!
+>
+> O novo estado h_t resultante cumpre dupla missão: segue para a direita alimentando o passo t+1 e sobe para a cabeça linear W_{hy} quando queremos emitir a previsão y_hat_t."
 
 ---
 
-### Slide 7: O Algoritmo de Janelamento Deslizante
-> "A técnica de Sliding Window é o algoritmo padrão que converte qualquer série temporal bruta em uma matriz de pares supervisionados $(X, y)$.
-> Com janela $w=12$ em dados mensais, olhamos os 12 meses anteriores para prever o mês seguinte, avançando o relógio de passo em passo."
+### Slide 8: Simulador Interativo: Evolução Passo a Passo do Estado Oculto (h_t)
+> "Vamos acompanhar numericamente a memória trabalhando passo a passo neste simulador!
+>
+> Cliquem em t=1 primeiro ou apertem 'Animar':
+> - Em t=1, a memória anterior começa zerada (h_0 = 0.00). A entrada x_1 = 0.20 multiplica W_{ih} = 1.2 gerando 0.24; passando pela tanh obtemos h_1 = 0.24.
+> - Cliquem agora em t=2 e t=3: reparem na faixa tracejada roxa na parte inferior da célula! O valor h_1 = 0.24 retorna multiplicado por W_{hh} = 0.6 (+0.14) e soma-se à nova entrada x_2! Em t=3, o estado h_3 = 0.87 já carrega vestígios acumulados de x_1, x_2 e x_3 simultaneamente!
+>
+> Olhem também o gráfico inferior esquerdo comparando a série bruta x_t (linha azul sólida) com a trajetória da memória h_t (linha roxa tracejada): quando x_t cai abruptamente em t=4 (de 0.85 para 0.30), h_t não despenca de imediato na mesma proporção porque a inércia positiva herdada de h_3 amortece a transição. É literalmente uma memória dinâmica aprendível!"
 
 ---
 
-### Slide 8: A Convenção de Tensores 3D no PyTorch
-> "Memorizem a convenção `batch_first=True` no PyTorch:
-> O tensor de entrada é sempre tridimensional: `(Lote, Passos no Tempo, Quantidade de Atributos)`.
-> Ao chamar `output, hn = model(x)`, a variável `hn` contém o estado oculto consolidado no último instante da sequência, perfeito para passar em uma camada densa e gerar a previsão!"
+### Slide 9: Compartilhamento de Pesos no Tempo (W_ih e W_hh Universais)
+> "Por que chamamos a RNN de prima temporal da CNN? Este slide deixa a conexão cristalina!
+>
+> No bloco superior esquerdo lembramos a CNN das Aulas 06 e 07: um único kernel K varre todas as coordenadas espaciais (x, y) da imagem com os mesmos pesos, garantindo invariância translacional no espaço.
+> No bloco superior direito vemos o exato equivalente na RNN: as mesmas matrizes W_{ih} e W_{hh} varrem todos os instantes t = 1, 2, ..., T! Se um feriado ou pico de consumo acontecer três dias depois, a regra de transição reconhece o padrão imediatamente.
+>
+> E vejam o impacto prático na contagem de parâmetros na metade inferior do slide, considerando 1 feature de entrada (F=1) e 32 neurônios ocultos (H=32):
+> - Em uma MLP achatada, passar de uma janela de 12 passos para 1.000 passos multiplica os pesos de 416 para mais de 32 mil — e trava o modelo naquele tamanho fixo!
+> - Na camada nn.RNN(1, 32), temos exatamente W_{ih}(1×32) + W_{hh}(32×32) + b_{ih}(32) + b_{hh}(32) = 1.120 parâmetros! Seja para uma sequência de 12 meses ou de 1.000 horas, a rede inteira tem rigorosamente os mesmos 1.120 pesos!"
 
 ---
 
-### Slide 9: A Equação Central da Vanilla RNN
-> "Esta é a equação que define uma Rede Neural Recorrente!
-> No instante $t$, a rede recebe o novo dado $x_t$ e a memória passada $h_{t-1}$.
-> Ela calcula uma soma ponderada de ambos, aplica a tangente hiperbólica e gera o novo estado de memória $h_t$. É exatamente como um cérebro humano que junta o que acabou de ver com o que já sabia!"
+### Slide 10: Grafo Computacional Desenrolado no Tempo (Unrolling)
+> "Como o autograd do PyTorch consegue calcular derivadas em um grafo que tem um loop fechado sobre si mesmo? Ele desenrola o loop no tempo (Unrolling)!
+>
+> À esquerda vemos a notação compacta dobrada; à direita vemos o que o PyTorch constrói na memória durante o forward pass de uma janela de 3 passos: uma cadeia horizontal onde a célula se repete em t=1, t=2 e t=3 conectada pelas setas roxas de estado oculto!
+>
+> Usem os dois botões no topo direito para mostrar à turma a flexibilidade arquitetural desse grafo:
+> - Em 'Many-to-One (Forecasting)', ignoramos as saídas intermediárias em t=1 e t=2 e conectamos a camada Linear apenas no último estado h_3 para prever o próximo ponto da série — exatamente como fazemos no AirPassengers!
+> - Em 'Many-to-Many (Por Passo)', emitimos uma predição y_hat em cada instante t=1, 2, 3 — usado em rotulação de sequências, detecção de anomalias por instante ou tradução/áudio.
+>
+> Reparem na consequência profunda na legenda inferior: se sua janela tiver L = 50 passos temporais, a RNN desenrolada vira uma rede neural de 50 camadas de profundidade!"
 
 ---
 
-### Slide 10: Simulador Interativo: O Passo a Passo da Recorrência
-> "Neste simulador na tela, vocês podem clicar em 'Avançar Passo'.
-> Vejam como a cada novo instante de tempo $t$, o vetor $h_{t-1}$ é realimentado na célula junto com a nova entrada $x_t$. A memória vai sendo continuamente sintetizada e atualizada."
+### Slide 11: Backpropagation Through Time (BPTT) e o Produtório Jacobiano
+> "E o que acontece quando treinamos uma rede equivalente a 50 camadas profundas usando exatamente a mesma matriz W_{hh} em todas elas? A resposta está na equação do Backpropagation Through Time (BPTT) na tela!
+>
+> Quando chamamos loss.backward() na perda L_T lá na ponta direita (em laranja), o gradiente precisa viajar de volta pela estrada vermelha da direita para a esquerda — de h_T para h_3, h_2 até chegar em h_1 — para descobrir como os primeiros instantes influenciaram o erro final.
+>
+> Olhem o termo central sublinhado na fórmula: pela Regra da Cadeia, a cada passo retrocedido multiplicamos pela matriz Jacobiana parcial dh_j / dh_{j-1}, que vale W_{hh} transposta vezes a derivada da tangente hiperbólica (1 - h_j ao quadrado).
+>
+> Para alcançar um evento que aconteceu k passos atrás, multiplicamos essa matriz por ela mesma T - k vezes seguidas! Esse produtório em cadeia é o coração — e também a grande armadilha numérica — das redes recorrentes clássicas."
 
 ---
 
-### Slide 11: Compartilhamento de Pesos no Tempo
-> "A grande elegância da RNN é que as matrizes de pesos $W_{ih}$ e $W_{hh}$ não mudam de um passo para outro.
-> A mesma regra de atualização é aplicada no passo 1, no passo 2 e no passo 100. Isso garante que a rede aprenda a física geral da transição temporal sem precisar de novos pesos para cada dia do calendário."
+### Slide 12: Simulador Interativo: Desvanecimento e Explosão no BPTT
+> "Vamos sentir na pele o poder destrutivo de uma potência exponencial usando este simulador!
+>
+> Observem o estado inicial na tela com T = 16 passos, ||W_hh|| = 0.85 e derivada média da tanh = 0.65: o fator por passo gama vale 0.553. Na ponta direita (t=16, onde nasce a perda), a barra azul-escura está em 100%. Mas conforme o gradiente caminha para a esquerda, cada passo multiplica a barra por 0.55! Quando chegamos em t=1, restou apenas 0.01% do sinal (barras vermelhas mortas)! Os primeiros meses da janela simplesmente não conseguem ensinar nada aos pesos!
+>
+> Agora cliquem no botão rápido 'Exploding' no canto inferior esquerdo (||W_hh|| = 1.55): o fator por passo passa de 1.0 (gama = 1.395) e as barras laranjas explodem exponencialmente rumo a dezenas ou centenas de vezes, gerando NaN na função de perda! Marquem a caixa 'clip_grad_norm_(max=1.0)' para mostrar como o Gradient Clipping corta imediatamente o topo da explosão!"
 
 ---
 
-### Slide 12: Visualizador Interativo: O Grafo Desenrolado no Tempo
-> "Vejam o diagrama interativo na tela.
-> Uma rede recorrente é, na verdade, uma rede muito profunda desenrolada na horizontal!
-> Cada passo temporal funciona como se fosse uma camada de uma rede profunda. Se temos 50 passos temporais, é o equivalente a treinar uma rede de 50 camadas em cascata!"
+### Slide 13: O Colapso da Memória de Longo Prazo: Os Dois Regimes Críticos
+> "Este quadro comparativo sintetiza o diagnóstico matemático que guiou décadas de pesquisa em Deep Learning sequencial:
+>
+> À esquerda temos o Regime 1 (Vanishing Gradients), quando o maior valor singular/autovalor efetivo é menor que 1: como a derivada da tanh é sempre menor ou igual a 1 (e vale quase zero quando o neurônio satura perto de -1 ou +1), o sinal decai exponencialmente — 0.7 elevado a 20 já cai para 0.0008! Na prática, a Vanilla RNN sofre de 'amnésia anterógrada/retrógrada': ela aprende bem dependências curtas de 5 a 10 passos, mas esquece eventos distantes.
+>
+> À direita temos o Regime 2 (Exploding Gradients), quando o fator passa de 1 — 1.4 elevado a 20 salta para 836! Felizmente, a explosão tem remédio cirúrgico simples em uma linha de PyTorch: torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0), que reescala o vetor de gradientes antes do optimizer.step().
+>
+> Já para curar o Vanishing Gradient não basta cortar nem reescalar: precisaremos trocar a multiplicação repetida de matrizes por uma rodovia aditiva protegida por portões — exatamente o que faremos com as arquiteturas LSTM e GRU na Aula 12!"
 
 ---
 
-### Slide 13: O Algoritmo BPTT (Backpropagation Through Time)
-> "Esta equação revela a maior fraqueza da Vanilla RNN.
-> Para saber quanto o peso $W_{hh}$ deve ser ajustado para diminuir o erro no final da sequência, precisamos retroceder no tempo multiplicando a matriz Jacobiana passo a passo.
-> Esse produtório contínuo é o calcanhar de Aquiles das redes recorrentes básicas!"
-
----
-
-### Slide 14: Simulador Interativo: Desaparecimento do Gradiente no Tempo
-> "Experimentem o simulador na tela.
-> Vejam a barra de força do gradiente no instante $T$: ela começa cheia e potente.
-> Conforme o algoritmo retrocede pelos passos anteriores, o gradiente vai diminuindo exponencialmente. Ao chegar no início da sequência, o gradiente vale 0.00001! A rede é incapaz de aprender memórias de longo prazo."
-
----
-
-### Slide 15: O Colapso da Memória na Vanilla RNN
-> "Se os maiores autovalores da matriz $W_{hh}$ forem menores que 1, a norma do gradiente desvanece exponencialmente para zero.
-> Se forem maiores que 1, ela explode para infinito!
-> Por causa desse gargalo matemático, a Vanilla RNN só consegue lembrar de 5 a 10 passos recentes. Para sequências de longo prazo, precisaremos de células com portões de proteção!"
-
----
-
-### Slide 16: Quiz de Fixação: Séries Temporais & RNNs
-> "Vamos testar nosso domínio sobre o tempo!
-> Respondam às questões interativas sobre a ordem das dimensões em tensores 3D, o compartilhamento de pesos e as causas do desaparecimento de gradiente no algoritmo BPTT."
-
----
-
-### Slide 17: Síntese da Aula 10
-> "Neste resumo, fechamos a fundação conceitual:
-> Vocês agora compreendem por que o tempo exige ferramentas específicas, como fatiar séries em tensores 3D e exatamente por que a Vanilla RNN perde fôlego em sequências longas."
-
----
-
-### Slide 18: Próximos Passos: Aula 11 (Encerramento)
-> "Na nossa décima primeira e última aula — Aula 11 —, resolveremos o problema do desaparecimento de gradiente através das lendárias células LSTM e GRU!
-> Veremos a engenharia de variáveis cíclicas com seno e cosseno, aplicaremos Gradient Clipping e resolveremos o Estudo de Caso 3 (Jena Climate). Até a nossa aula final!"
+### Slide 14: Quiz de Fixação: Séries Temporais, Tensores 3D & Vanilla RNN
+> "Para fechar nossa apresentação com chave de ouro antes de abrirmos o código, vamos resolver juntos estas quatro questões rápidas que cobrem os pontos mais cobrados em projetos e entrevistas:
+>
+> 1. Na Questão 1, reforçamos por que shuffle=True é proibido antes do particionamento temporal: a autocorrelação faria dados futuros vazarem para o treino;
+> 2. Na Questão 2, fixamos a assinatura universal batch_first=True no PyTorch: (Batch_Size, Seq_Len, Features) — como (32, 12, 1) no AirPassengers;
+> 3. Na Questão 3, confirmamos que em tarefas Many-to-One extraímos o último passo temporal output[:, -1, :] (ou h_n[-1]) para alimentar a camada Linear de previsão;
+> 4. E na Questão 4, consolidamos a causa exata do Vanishing Gradient no BPTT: o produtório repetido das matrizes Jacobianas W_{hh}^T · diag(1 - h_j²) ao retroceder no tempo.
+>
+> Agora vamos partir para o nosso Jupyter Notebook prático da Aula 11 para fatiar o dataset AirPassengers sem vazamento, construir nossos tensores 3D e treinar nossa rede recorrente no PyTorch avaliando MAE, RMSE e WAPE!"
